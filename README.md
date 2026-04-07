@@ -64,11 +64,15 @@ A smart voice-controlled student assistant designed to improve productivity by m
 
 ---
 
-## 👨‍💻 Author
+## 👨‍💻 Authors
 
 **Akshat Srivastava**
 📧 [akshatsrivastava151@gmail.com](mailto:akshatsrivastava151@gmail.com)
 🔗 LinkedIn: [www.linkedin.com/in/akshat-srivastava-02747731a](http://www.linkedin.com/in/akshat-srivastava-02747731a)
+
+**Aryaman Sawhney**
+📧 [aryamansawhney89@gmail.com](mailto:aryamansawhney89@gmail.com)
+🔗 LinkedIn: [[www.linkedin.com/in/akshat-srivastava-02747731a](https://www.linkedin.com/in/aryaman-sawhney-2a7317346/)]
 
 ---
 
