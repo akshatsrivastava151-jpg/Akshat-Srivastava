@@ -51,7 +51,7 @@ A smart voice-controlled student assistant designed to improve productivity by m
 
 ## 📸 Screenshots
 
-(Add screenshots here if you want)
+<img width="1920" height="1080" alt="Screenshot 2026-04-07 20 35 15" src="https://github.com/user-attachments/assets/8a1dc991-a94c-4a6b-a109-c1ebc2bb308b" />
 
 ---
 
