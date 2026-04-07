@@ -1,0 +1,3875 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Jarvis Assistant — Voice Edition</title>
+
+  <!-- Tailwind via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    /* subtle glassmorphism card style */
+    .glass-card {
+      background: rgba(255, 255, 255, 0.9);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+    }
+    .dark .glass-card {
+      background: rgba(15, 23, 42, 0.9);
+    }
+    .section-card {
+      border-radius: 1.25rem;
+      box-shadow:
+        0 18px 45px rgba(15, 23, 42, 0.25),
+        0 0 0 0.5px rgba(148, 163, 184, 0.4);
+      overflow: hidden;
+    }
+    .nav-pill-active {
+      background: linear-gradient(135deg, #4f46e5, #6366f1);
+      color: white !important;
+      box-shadow: 0 10px 30px rgba(79, 70, 229, 0.5);
+    }
+    .nav-pill {
+      transition: all 0.18s ease-out;
+    }
+    .nav-pill:hover {
+      transform: translateY(-1px);
+    }
+    .gradient-text {
+      background: linear-gradient(135deg, #4f46e5, #ec4899);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .dark .gradient-text {
+      background: linear-gradient(135deg, #6366f1, #f97316);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    /* subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.7);
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    /* loader / pulses */
+    .ping-dot {
+      position: relative;
+    }
+    .ping-dot::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: 999px;
+      border-width: 1px;
+      border-style: solid;
+      border-color: inherit;
+      animation: ping 1.2s cubic-bezier(0, 0, 0.2, 1) infinite;
+      opacity: 0.6;
+    }
+    @keyframes ping {
+      0% { transform: scale(1); opacity: .7; }
+      75%, 100% { transform: scale(1.8); opacity: 0; }
+    }
+
+    /* waveform visualization */
+    .voice-wave {
+      display: flex;
+      align-items: flex-end;
+      gap: 3px;
+      height: 22px;
+    }
+    .voice-wave span {
+      width: 3px;
+      border-radius: 999px;
+      animation: wave 1s ease-in-out infinite;
+      background: linear-gradient(to top, #4f46e5, #22c55e);
+    }
+    .voice-wave span:nth-child(2) { animation-delay: 0.12s; }
+    .voice-wave span:nth-child(3) { animation-delay: 0.24s; }
+    .voice-wave span:nth-child(4) { animation-delay: 0.36s; }
+    .voice-wave span:nth-child(5) { animation-delay: 0.48s; }
+
+    @keyframes wave {
+      0%,100% { height: 20%; }
+      50% { height: 100%; }
+    }
+
+    /* hero title font */
+    .hero-title {
+      letter-spacing: -0.03em;
+      font-size: 28px;
+      font-weight: 700;
+    }
+    .dark .hero-title {
+      color: #e5e7eb;
+    }
+
+    .tag-badge {
+      border-radius: 999px;
+      padding: 2px 10px;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    /* striped timeline effect */
+    .timeline {
+      position: relative;
+      padding-left: 1.5rem;
+    }
+    .timeline::before {
+      content: "";
+      position: absolute;
+      left: 10px;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: linear-gradient(to bottom, rgba(148, 163, 184, 0.8), transparent);
+    }
+    .timeline-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      background: #4f46e5;
+      border: 2px solid white;
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.3);
+    }
+    .dark .timeline-dot {
+      border-color: #020617;
+    }
+
+    .floating-badge {
+      position: absolute;
+      right: 1.75rem;
+      bottom: -1.8rem;
+      transform: translateY(-50%);
+      background: radial-gradient(circle at top left, #4f46e5, #0f172a);
+      box-shadow: 0 18px 40px rgba(15, 23, 42, 0.7);
+    }
+  </style>
+</head>
+<body class="bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-100 min-h-screen">
+
+<!-- LOGIN SCREEN -->
+<div id="login-screen" class="min-h-screen flex items-center justify-center bg-slate-900 text-slate-100">
+  <div class="w-full max-w-sm mx-4 glass-card section-card bg-slate-900/90 border border-slate-700 p-6 space-y-4">
+    <div class="flex items-center gap-3 mb-2">
+      <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-indigo-500 via-violet-500 to-emerald-400 flex items-center justify-center shadow-lg shadow-indigo-500/40">
+        <span class="text-lg font-semibold bg-gradient-to-br from-sky-300 via-emerald-300 to-indigo-200 bg-clip-text text-transparent">
+          J
+        </span>
+      </div>
+      <div>
+        <p class="text-xs uppercase tracking-[0.25em] text-slate-400 font-semibold">Welcome</p>
+        <p class="text-sm text-slate-200">Login to Jarvis: Your Study OS</p>
+      </div>
+    </div>
+
+    <form id="login-form" class="space-y-3" onsubmit="return handleLogin(event)">
+      <div class="space-y-1.5">
+        <label class="text-xs text-slate-300">Name</label>
+        <input
+          id="login-name"
+          type="text"
+          required
+          placeholder="Enter your name"
+          class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm outline-none focus:ring-2 focus:ring-indigo-500"
+        >
+      </div>
+
+      <div class="space-y-1.5">
+        <label class="text-xs text-slate-300">Passcode</label>
+        <input
+          id="login-pass"
+          type="password"
+          required
+          placeholder="Enter your passcode"
+          class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm outline-none focus:ring-2 focus:ring-indigo-500"
+        >
+      </div>
+
+      <button
+        type="submit"
+        class="w-full mt-2 px-3 py-2 rounded-xl bg-indigo-500 hover:bg-indigo-600 text-sm font-medium text-white shadow-md shadow-indigo-500/40"
+      >
+        Login
+      </button>
+
+      <button
+        type="button"
+        onclick="openRegisterModal()"
+        class="w-full px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm font-medium text-slate-100 border border-slate-600"
+      >
+        Register
+      </button>
+
+      <p class="text-[11px] text-slate-400 text-center">
+        This is an offline login. Accounts are stored only in this browser.
+      </p>
+    </form>
+  </div>
+</div>
+
+<!-- REGISTER MODAL -->
+<div id="register-modal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-md flex items-center justify-center hidden z-40">
+  <div class="w-full max-w-sm mx-4 glass-card section-card bg-slate-900/95 border border-slate-700 p-6 space-y-4">
+    <div class="flex items-center justify-between">
+      <h2 class="text-lg font-semibold text-slate-100">Create account</h2>
+      <button onclick="closeRegisterModal()" class="text-slate-400 hover:text-slate-200 text-sm">✕</button>
+    </div>
+
+    <div class="space-y-3">
+      <div class="space-y-1.5">
+        <label class="text-xs text-slate-300">Name</label>
+        <input
+          id="reg-name"
+          type="text"
+          placeholder="Choose a name"
+          class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm outline-none focus:ring-2 focus:ring-indigo-500"
+        >
+      </div>
+
+      <div class="space-y-1.5">
+        <label class="text-xs text-slate-300">Passcode</label>
+        <input
+          id="reg-pass"
+          type="password"
+          placeholder="Create a passcode"
+          class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm outline-none focus:ring-2 focus:ring-indigo-500"
+        >
+      </div>
+
+      <div class="space-y-1.5">
+        <label class="text-xs text-slate-300">Confirm passcode</label>
+        <input
+          id="reg-pass2"
+          type="password"
+          placeholder="Re-enter passcode"
+          class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm outline-none focus:ring-2 focus:ring-indigo-500"
+        >
+      </div>
+
+      <div id="reg-error" class="text-[11px] text-rose-400 min-h-[14px]"></div>
+    </div>
+
+    <div class="space-y-2 pt-1">
+      <button
+        onclick="handleRegister()"
+        class="w-full px-3 py-2 rounded-xl bg-indigo-500 hover:bg-indigo-600 text-sm font-medium text-white shadow-md shadow-indigo-500/40"
+      >
+        Create account
+      </button>
+      <button
+        onclick="closeRegisterModal()"
+        class="w-full px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm font-medium text-slate-100 border border-slate-600"
+      >
+        Cancel
+      </button>
+    </div>
+  </div>
+</div>
+
+
+<!-- MAIN APP -->
+<div id="app" class="min-h-screen flex flex-col hidden">
+
+  <!-- Top nav / header -->
+  <header class="border-b border-slate-200 dark:border-slate-800 bg-white/70 dark:bg-slate-950/70 backdrop-blur z-30 sticky top-0">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 sm:py-4 flex items-center justify-between gap-3">
+      <!-- Left: Jarvis brand -->
+      <div class="flex items-center gap-3">
+        <div class="relative w-9 h-9 rounded-2xl bg-gradient-to-tr from-indigo-500 via-violet-500 to-emerald-400 flex items-center justify-center shadow-lg shadow-indigo-500/40">
+          <div class="absolute inset-[3px] rounded-2xl bg-slate-950/90"></div>
+          <span class="relative text-lg font-semibold bg-gradient-to-br from-sky-300 via-emerald-300 to-indigo-200 bg-clip-text text-transparent">
+            J
+          </span>
+          <span class="absolute -bottom-1.5 right-1 text-[9px] px-1.5 py-0.5 rounded-full bg-emerald-500 text-white font-semibold shadow-md">
+            AI
+          </span>
+        </div>
+
+        <div class="flex flex-col">
+          <div class="flex items-center gap-2">
+            <h1 class="hero-title gradient-text">
+              Jarvis: Your Study&nbsp;OS
+            </h1>
+            <span class="tag-badge border border-emerald-400/70 bg-emerald-50/80 text-emerald-900 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-200 flex items-center gap-1">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 ping-dot"></span>
+              LIVE
+            </span>
+          </div>
+          <p class="text-xs sm:text-[11px] text-slate-500 dark:text-slate-400">
+            Voice-first virtual assistant for students · Notes · Assignments · Timetable · Pomodoro
+          </p>
+        </div>
+      </div>
+
+      <!-- Right: user & control area -->
+      <div class="flex items-center gap-3 sm:gap-4">
+        <!-- Global Voice Command button -->
+        <div class="hidden sm:flex flex-col items-end">
+          <button id="global-voice-btn"
+                  onclick="startGlobalVoice()"
+                  class="px-3 py-1.5 bg-indigo-50 dark:bg-indigo-500/10 hover:bg-indigo-100 dark:hover:bg-indigo-500/20 rounded-full flex items-center gap-1.5 text-[11px] sm:text-xs font-medium text-indigo-700 dark:text-indigo-200 border border-indigo-100 dark:border-indigo-500/40 shadow-sm">
+            <span class="inline-flex items-center justify-center w-4 h-4 rounded-full bg-gradient-to-tr from-emerald-400 to-sky-400 text-[9px] text-white shadow-sm">
+              🎙
+            </span>
+            <span>Voice</span>
+            <span class="hidden md:inline text-[10px] text-indigo-500/80 dark:text-indigo-200/70">
+              (Jarvis, open notes…)
+            </span>
+          </button>
+          <span id="global-voice-status" class="mt-0.5 text-[10px] text-slate-500 dark:text-slate-400 max-w-[220px] text-right truncate"></span>
+        </div>
+
+        <!-- Theme toggle -->
+        <button onclick="toggleTheme()"
+                class="w-8 h-8 rounded-full border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-200 bg-white/70 dark:bg-slate-900/70 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+          <span id="theme-icon">🌙</span>
+        </button>
+
+        <!-- Simple user badge -->
+        <div class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-900 text-slate-100 border border-slate-700 shadow-lg shadow-slate-900/50">
+          <div class="w-6 h-6 rounded-full bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center text-xs font-semibold">
+            A
+          </div>
+          <div class="flex flex-col">
+            <span class="text-[11px] font-medium leading-tight">Student</span>
+            <span class="text-[10px] text-slate-400 leading-tight">Jarvis Mode</span>
+          </div>
+        </div>
+
+        <!-- Logout -->
+        <button onclick="logoutUser()"
+                class="text-[11px] sm:text-xs px-2.5 py-1.5 rounded-full border border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+          Logout
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main layout -->
+  <main class="flex-1">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-6 flex flex-col lg:flex-row gap-4 sm:gap-6">
+
+      <!-- Sidebar Navigation -->
+      <aside class="w-full lg:w-64 flex-shrink-0">
+        <div class="glass-card section-card p-3 sm:p-4 relative overflow-visible">
+          <div class="absolute -top-16 right-3 hidden sm:block">
+            <div class="relative w-32 h-32 opacity-80">
+              <div class="absolute inset-0 rounded-full bg-gradient-to-tr from-indigo-500/60 via-sky-400/40 to-emerald-400/50 blur-3xl"></div>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between mb-3 sm:mb-4 relative">
+            <div>
+              <p class="text-[11px] uppercase tracking-[0.2em] text-slate-400 dark:text-slate-500 font-semibold">
+                Control Center
+              </p>
+              <p class="text-sm text-slate-600 dark:text-slate-300">
+                Tap or say <span class="font-semibold">'Jarvis...'</span>
+              </p>
+            </div>
+            <div class="voice-wave">
+              <span></span><span></span><span></span><span></span><span></span>
+            </div>
+          </div>
+
+          <!-- Nav pills -->
+          <nav class="space-y-1.5 text-sm">
+            <button class="nav-pill w-full flex items-center gap-3 px-3 py-2 rounded-xl text-left text-slate-600 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 data-[active=true]:nav-pill-active"
+                    data-tab-target="home"
+                    onclick="switchTab('home')">
+              <span class="w-7 h-7 rounded-lg bg-gradient-to-tr from-indigo-500/90 to-sky-500/90 flex items-center justify-center text-white shadow-md">
+                🏠
+              </span>
+              <span class="flex-1">
+                <span class="block text-xs font-semibold uppercase tracking-[0.16em] text-slate-500 dark:text-slate-400">Overview</span>
+                <span class="block text-[13px]">Home</span>
+              </span>
+              <span class="text-[11px] text-slate-400 dark:text-slate-500 hidden sm:inline">
+                summary
+              </span>
+            </button>
+
+            <button class="nav-pill w-full flex items-center gap-3 px-3 py-2 rounded-xl text-left text-slate-600 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+                    data-tab-target="notes"
+                    onclick="switchTab('notes')">
+              <span class="w-7 h-7 rounded-lg bg-gradient-to-tr from-emerald-500/90 to-teal-500/90 flex items-center justify-center text-white shadow-md">
+                📝
+              </span>
+              <span class="flex-1">
+                <span class="block text-xs font-semibold uppercase tracking-[0.16em] text-slate-500 dark:text-slate-400">Knowledge</span>
+                <span class="block text-[13px]">Smart Notes</span>
+              </span>
+              <span class="text-[11px] text-slate-400 dark:text-slate-500 hidden sm:inline">
+                "Take a note..."
+              </span>
+            </button>
+
+            <button class="nav-pill w-full flex items-center gap-3 px-3 py-2 rounded-xl text-left text-slate-600 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+                    data-tab-target="assignments"
+                    onclick="switchTab('assignments')">
+              <span class="w-7 h-7 rounded-lg bg-gradient-to-tr from-amber-500/90 to-orange-500/90 flex items-center justify-center text-white shadow-md">
+                📚
+              </span>
+              <span class="flex-1">
+                <span class="block text-xs font-semibold uppercase tracking-[0.16em] text-slate-500 dark:text-slate-400">Tasks</span>
+                <span class="block text-[13px]">Assignments</span>
+              </span>
+              <span class="text-[11px] text-slate-400 dark:text-slate-500 hidden sm:inline">
+                deadlines
+              </span>
+            </button>
+
+            <button class="nav-pill w-full flex items-center gap-3 px-3 py-2 rounded-xl text-left text-slate-600 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+                    data-tab-target="timetable"
+                    onclick="switchTab('timetable')">
+              <span class="w-7 h-7 rounded-lg bg-gradient-to-tr from-sky-500/90 to-cyan-500/90 flex items-center justify-center text-white shadow-md">
+                📅
+              </span>
+              <span class="flex-1">
+                <span class="block text-xs font-semibold uppercase tracking-[0.16em] text-slate-500 dark:text-slate-400">Schedule</span>
+                <span class="block text-[13px]">Timetable</span>
+              </span>
+              <span class="text-[11px] text-slate-400 dark:text-slate-500 hidden sm:inline">
+                routine
+              </span>
+            </button>
+
+            <button class="nav-pill w-full flex items-center gap-3 px-3 py-2 rounded-xl text-left text-slate-600 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+                    data-tab-target="pomodoro"
+                    onclick="switchTab('pomodoro')">
+              <span class="w-7 h-7 rounded-lg bg-gradient-to-tr from-rose-500/90 to-fuchsia-500/90 flex items-center justify-center text-white shadow-md">
+                ⏱
+              </span>
+              <span class="flex-1">
+                <span class="block text-xs font-semibold uppercase tracking-[0.16em] text-slate-500 dark:text-slate-400">Focus</span>
+                <span class="block text-[13px]">Pomodoro</span>
+              </span>
+              <span class="text-[11px] text-slate-400 dark:text-slate-500 hidden sm:inline">
+                25 / 5
+              </span>
+            </button>
+
+            <button class="nav-pill w-full flex items-center gap-3 px-3 py-2 rounded-xl text-left text-slate-600 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+                    data-tab-target="calculator"
+                    onclick="switchTab('calculator')">
+              <span class="w-7 h-7 rounded-lg bg-gradient-to-tr from-slate-800/90 to-slate-900/90 flex items-center justify-center text-white shadow-md">
+                🔢
+              </span>
+              <span class="flex-1">
+                <span class="block text-xs font-semibold uppercase tracking-[0.16em] text-slate-500 dark:text-slate-400">Math</span>
+                <span class="block text-[13px]">Calculator</span>
+              </span>
+              <span class="text-[11px] text-slate-400 dark:text-slate-500 hidden sm:inline">
+                quick calc
+              </span>
+            </button>
+
+            <button class="nav-pill w-full flex items-center gap-3 px-3 py-2 rounded-xl text-left text-slate-600 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+                    data-tab-target="search"
+                    onclick="switchTab('search')">
+              <span class="w-7 h-7 rounded-lg bg-gradient-to-tr from-violet-500/90 to-indigo-500/90 flex items-center justify-center text-white shadow-md">
+                🌐
+              </span>
+              <span class="flex-1">
+                <span class="block text-xs font-semibold uppercase tracking-[0.16em] text-slate-500 dark:text-slate-400">Lookup</span>
+                <span class="block text-[13px]">Web Search</span>
+              </span>
+              <span class="text-[11px] text-slate-400 dark:text-slate-500 hidden sm:inline">
+                "Search for..."
+              </span>
+            </button>
+          </nav>
+
+          <div class="mt-4 pt-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between text-[11px] text-slate-400 dark:text-slate-500">
+            <span>Say <span class="font-semibold text-slate-600 dark:text-slate-200">'Jarvis…'</span> then your command.</span>
+            <span class="hidden sm:inline-flex items-center gap-1">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> listening
+            </span>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Main content area with tabs -->
+      <section class="flex-1 space-y-4 sm:space-y-6">
+
+        <!-- HOME TAB -->
+        <div id="tab-home" class="tab active space-y-4 sm:space-y-6">
+          <div class="grid grid-cols-1 xl:grid-cols-3 gap-4 sm:gap-6">
+            <!-- Left column: greeting + today -->
+            <div class="xl:col-span-2 space-y-4 sm:space-y-6">
+              <!-- Greeting / hero card -->
+              <div class="glass-card section-card p-4 sm:p-6 relative overflow-hidden">
+                <div class="absolute inset-y-0 -right-24 w-60 bg-gradient-to-tr from-indigo-500/30 via-sky-400/25 to-emerald-400/20 blur-3xl pointer-events-none"></div>
+
+                <div class="flex flex-col gap-3 sm:gap-4 relative z-10">
+                  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                    <div>
+                      <p class="text-xs uppercase tracking-[0.25em] text-slate-400 dark:text-slate-500 font-semibold mb-1">
+                        Welcome back
+                      </p>
+                      <h2 id="greeting"
+                          class="text-xl sm:text-2xl md:text-3xl font-semibold text-slate-900 dark:text-slate-50">
+                        Hey, I'm Jarvis. Let's study.
+                      </h2>
+                      <p class="text-[13px] sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
+                        Ask me to open notes, add assignments, run a pomodoro, or search Wikipedia — all by voice.
+                      </p>
+                    </div>
+                    <div class="flex flex-col items-end gap-1">
+                      <div class="px-3 py-1.5 rounded-full bg-slate-900 text-slate-100 text-[11px] flex items-center gap-2 shadow-lg shadow-slate-900/50">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 ping-dot"></span>
+                        <span class="uppercase tracking-[0.18em] text-[9px] text-slate-400">Voice Engine</span>
+                        <span>|</span>
+                        <span>Say <span class="font-semibold">'Jarvis'</span> to wake</span>
+                      </div>
+                      <div id="date-display" class="text-xs text-slate-400 dark:text-slate-500"></div>
+                    </div>
+                  </div>
+
+                  <!-- quick stats + actions -->
+                  <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-2 sm:mt-3">
+                    <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/60 px-3 py-2.5 flex items-center justify-between gap-2">
+                      <div>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 uppercase tracking-[0.16em]">Notes</p>
+                        <p id="summary-notes-count" class="text-lg font-semibold">0</p>
+                      </div>
+                      <button onclick="switchTab('notes')"
+                              class="text-[11px] px-2 py-1 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                        Go
+                      </button>
+                    </div>
+
+                    <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/60 px-3 py-2.5 flex items-center justify-between gap-2">
+                      <div>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 uppercase tracking-[0.16em]">Assignments</p>
+                        <p id="summary-assignments-count" class="text-lg font-semibold">0</p>
+                      </div>
+                      <button onclick="switchTab('assignments')"
+                              class="text-[11px] px-2 py-1 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                        Go
+                      </button>
+                    </div>
+
+                    <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/60 px-3 py-2.5 flex items-center justify-between gap-2">
+                      <div>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 uppercase tracking-[0.16em]">Pomodoro</p>
+                        <p id="summary-pomodoro" class="text-lg font-semibold">25:00</p>
+                      </div>
+                      <button onclick="switchTab('pomodoro')"
+                              class="text-[11px] px-2 py-1 rounded-full bg-slate-900 text-slate-100 border border-slate-800">
+                        Focus
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Today's timeline -->
+              <div class="glass-card section-card p-4 sm:p-5">
+                <div class="flex items-center justify-between mb-3">
+                  <div>
+                    <p class="text-xs uppercase tracking-[0.18em] text-slate-400 dark:text-slate-500 font-semibold">Today</p>
+                    <p class="text-sm text-slate-600 dark:text-slate-200">What Jarvis thinks you should do</p>
+                  </div>
+                  <span class="px-2 py-1 rounded-full text-[11px] bg-slate-900 text-slate-100 flex items-center gap-1">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                    Smart agenda
+                  </span>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <!-- timetable summary -->
+                  <div class="border border-slate-200 dark:border-slate-800 rounded-2xl p-3 bg-slate-50/70 dark:bg-slate-900/60">
+                    <div class="flex items-center justify-between mb-2">
+                      <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-[0.16em]">Classes</span>
+                      <button onclick="switchTab('timetable')"
+                              class="text-[11px] text-indigo-600 dark:text-indigo-300 hover:underline">
+                        View timetable
+                      </button>
+                    </div>
+                    <div id="home-timetable-summary" class="timeline text-xs text-slate-600 dark:text-slate-300 space-y-2">
+                      <!-- filled by JS -->
+                    </div>
+                  </div>
+
+                  <!-- assignments summary -->
+                  <div class="border border-slate-200 dark:border-slate-800 rounded-2xl p-3 bg-slate-50/70 dark:bg-slate-900/60">
+                    <div class="flex items-center justify-between mb-2">
+                      <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-[0.16em]">Assignments</span>
+                      <button onclick="switchTab('assignments')"
+                              class="text-[11px] text-indigo-600 dark:text-indigo-300 hover:underline">
+                        View all
+                      </button>
+                    </div>
+                    <div id="home-assignments-summary" class="timeline text-xs text-slate-600 dark:text-slate-300 space-y-2">
+                      <!-- filled by JS -->
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right: Jarvis voice + logs -->
+            <div class="space-y-4 sm:space-y-6">
+              <!-- Voice status card -->
+              <div class="glass-card section-card p-4 sm:p-5 relative">
+                <div class="absolute -right-5 -top-5 w-20 h-20 rounded-full bg-gradient-to-tr from-emerald-400/40 via-sky-400/30 to-indigo-500/30 blur-2xl"></div>
+
+                <div class="relative z-10 flex flex-col gap-3">
+                  <div class="flex items-center justify-between gap-2">
+                    <div>
+                      <p class="text-xs uppercase tracking-[0.18em] text-slate-400 dark:text-slate-500 font-semibold">
+                        Voice Console
+                      </p>
+                      <p class="text-sm text-slate-600 dark:text-slate-200">
+                        Say <span class="font-semibold">'Jarvis'</span> then your command.
+                      </p>
+                    </div>
+                    <div class="flex flex-col items-end text-[11px] text-slate-400 dark:text-slate-500">
+                      <span id="wakeword-status" class="flex items-center gap-1">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 ping-dot"></span>
+                        Hotword: <span class="font-medium text-slate-700 dark:text-slate-200">On</span>
+                      </span>
+                      <span id="tts-status" class="mt-0.5">
+                        Voice replies: <span class="font-medium text-emerald-500">Enabled</span>
+                      </span>
+                    </div>
+                  </div>
+
+                  <div class="mt-1 flex items-center justify-between gap-3">
+                    <div class="flex-1 flex items-center gap-3">
+                      <div class="voice-wave w-20">
+                        <span></span><span></span><span></span><span></span><span></span>
+                      </div>
+                      <div class="text-[11px] text-slate-500 dark:text-slate-400">
+                        <div id="last-recognition">Waiting for "Jarvis..."</div>
+                        <div class="mt-0.5">
+                          Try: <span class="font-mono bg-slate-900 text-slate-100 px-1.5 py-0.5 rounded">Jarvis open notes</span>
+                        </div>
+                      </div>
+                    </div>
+                    <button onclick="toggleTTS()"
+                            class="text-[11px] px-2.5 py-1.5 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800">
+                      Toggle voice reply
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Jarvis log -->
+              <div class="glass-card section-card p-4 sm:p-5 h-64 flex flex-col">
+                <div class="flex items-center justify-between mb-2">
+                  <p class="text-xs uppercase tracking-[0.18em] text-slate-400 dark:text-slate-500 font-semibold">
+                    Jarvis Log
+                  </p>
+                  <button onclick="clearLog()"
+                          class="text-[11px] text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300">
+                    Clear
+                  </button>
+                </div>
+                <div id="log" class="flex-1 text-[11px] sm:text-xs text-slate-600 dark:text-slate-300 overflow-y-auto space-y-1">
+                  <!-- log lines -->
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- NOTES TAB -->
+        <div id="tab-notes" class="tab hidden space-y-4 sm:space-y-6">
+          <div class="glass-card section-card p-4 sm:p-5">
+            <div class="flex items-center justify-between mb-3 sm:mb-4">
+              <div>
+                <p class="text-xs uppercase tracking-[0.18em] text-slate-400 dark:text-slate-500 font-semibold">Notes</p>
+                <p class="text-sm text-slate-600 dark:text-slate-200">
+                  Voice-enhanced notes. Say <span class="font-semibold">"Jarvis take a note…" </span> to save quickly.
+                </p>
+              </div>
+              <button onclick="createNote()"
+                      class="text-xs sm:text-[11px] px-2.5 py-1.5 rounded-full bg-emerald-500 text-white flex items-center gap-1.5 shadow-md shadow-emerald-500/40">
+                <span>＋</span> New Note
+              </button>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-5">
+              <!-- Notes list -->
+              <div class="lg:col-span-1 border border-slate-200 dark:border-slate-800 rounded-2xl bg-slate-50/60 dark:bg-slate-900/60 flex flex-col max-h-[420px]">
+                <div class="px-3 py-2.5 flex items-center justify-between border-b border-slate-200 dark:border-slate-800">
+                  <div class="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                    <span>All Notes</span>
+                  </div>
+                  <span id="notes-count-display" class="text-[11px] text-slate-400 dark:text-slate-500"></span>
+                </div>
+                <div id="notes-list" class="flex-1 overflow-y-auto text-xs sm:text-[13px] divide-y divide-slate-200/80 dark:divide-slate-800/80">
+                  <!-- JS populates -->
+                </div>
+              </div>
+
+              <!-- Editor -->
+              <div class="lg:col-span-2 border border-slate-200 dark:border-slate-800 rounded-2xl bg-white/70 dark:bg-slate-950/70 flex flex-col">
+                <div class="px-3 sm:px-4 py-2.5 flex items-center justify-between border-b border-slate-200 dark:border-slate-800">
+                  <div class="flex flex-col">
+                    <span class="text-xs uppercase tracking-[0.18em] text-slate-400 dark:text-slate-500 font-semibold">
+                      Note Editor
+                    </span>
+                    <span class="text-[11px] text-slate-500 dark:text-slate-400">
+                      Use the mic to dictate content • Continuous dictation supported
+                    </span>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <button id="note-dictation-btn"
+                            onclick="startNoteDictation()"
+                            class="text-[11px] px-2.5 py-1.5 rounded-full border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-200 bg-slate-50 dark:bg-slate-900 flex items-center gap-1.5">
+                      🎙 <span>Dictate once</span>
+                    </button>
+                    <button id="note-continuous-btn"
+                            onclick="toggleContinuousDictation()"
+                            class="text-[11px] px-2.5 py-1.5 rounded-full border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-200 bg-slate-50 dark:bg-slate-900 flex items-center gap-1.5">
+                      🔁 <span>Continuous</span>
+                    </button>
+                    <button onclick="saveNote()"
+                            class="text-[11px] px-2.5 py-1.5 rounded-full bg-emerald-500 text-white shadow-md shadow-emerald-500/40">
+                      Save
+                    </button>
+                  </div>
+                </div>
+                <div class="p-3 sm:p-4 flex-1 flex flex-col gap-2">
+                  <input id="note-title-input"
+                         type="text"
+                         placeholder="Note title (e.g., Physics – Newton's Laws)"
+                         class="w-full text-sm sm:text-[15px] font-medium px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 outline-none focus:ring-2 focus:ring-indigo-500/50">
+
+                  <textarea id="note-content-input"
+                            placeholder="Write or dictate your notes here. You can also say 'Jarvis take a note [content]'."
+                            class="flex-1 w-full text-[13px] sm:text-sm px-2.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 outline-none focus:ring-2 focus:ring-indigo-500/50 resize-none min-h-[200px]"></textarea>
+
+                  <!-- File/image upload for notes -->
+                  <div class="flex items-center justify-between mt-1 text-[11px] text-slate-400 dark:text-slate-500">
+                    <div class="flex items-center gap-2">
+                      <button type="button"
+                              onclick="document.getElementById('note-file-input').click()"
+                              class="px-2.5 py-1 rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-600 dark:text-slate-200">
+                        📎 Attach files
+                      </button>
+                      <input id="note-file-input"
+                             type="file"
+                             multiple
+                             accept="image/*,.pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt"
+                             class="hidden"
+                             onchange="handleNoteFileUpload(this)">
+                    </div>
+                    <div id="note-files-list" class="flex-1 flex flex-wrap justify-end gap-1"></div>
+                  </div>
+
+                  <div class="flex items-center justify-between mt-1 text-[11px] text-slate-400 dark:text-slate-500">
+                    <span id="note-status">No note selected.</span>
+                    <span>Hint: say <span class="font-mono bg-slate-900 text-slate-100 px-1.5 py-0.5 rounded">'Jarvis take a note I completed chapter three'</span></span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ASSIGNMENTS TAB -->
+        <div id="tab-assignments" class="tab hidden space-y-4 sm:space-y-6">
+          <div class="glass-card section-card p-4 sm:p-5">
+            <div class="flex items-center justify-between mb-3 sm:mb-4">
+              <div>
+                <p class="text-xs uppercase tracking-[0.18em] text-slate-400 dark:text-slate-500 font-semibold">
+                  Assignments
+                </p>
+                <p class="text-sm text-slate-600 dark:text-slate-200">
+                  Track homework, projects, and deadlines. Jarvis can read them out and open this tab by voice.
+                </p>
+              </div>
+              <button onclick="createAssignment()"
+                      class="text-xs sm:text-[11px] px-2.5 py-1.5 rounded-full bg-amber-500 text-white flex items-center gap-1.5 shadow-md shadow-amber-500/40">
+                <span>＋</span> New Assignment
+              </button>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-5">
+              <!-- assignment list -->
+              <div class="lg:col-span-2 border border-slate-200 dark:border-slate-800 rounded-2xl bg-white/70 dark:bg-slate-950/70">
+                <div class="px-3 py-2.5 flex items-center justify-between border-b border-slate-200 dark:border-slate-800">
+                  <div class="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+                    <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+                    <span>All Assignments</span>
+                  </div>
+                  <select id="assignment-filter" onchange="renderAssignments()"
+                          class="text-[11px] rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-2.5 py-1 text-slate-600 dark:text-slate-200">
+                    <option value="all">All</option>
+                    <option value="pending">Pending only</option>
+                    <option value="completed">Completed</option>
+                  </select>
+                </div>
+
+                <div id="assignments-list"
+                     class="max-h-[360px] overflow-y-auto divide-y divide-slate-200/80 dark:divide-slate-800/80 text-xs sm:text-[13px]">
+                  <!-- JS populates -->
+                </div>
+              </div>
+
+              <!-- assignment detail / helper -->
+              <div class="lg:col-span-1 border border-slate-200 dark:border-slate-800 rounded-2xl bg-slate-50/70 dark:bg-slate-900/60 flex flex-col">
+                <div class="px-3 py-2.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                  <span class="text-xs uppercase tracking-[0.16em] text-slate-500 dark:text-slate-400 font-semibold">
+                    Quick Add
+                  </span>
+                  <span class="text-[11px] text-slate-400 dark:text-slate-500">
+                    e.g. "Finish maths worksheet"
+                  </span>
+                </div>
+                <div class="p-3 space-y-2">
+                  <input id="assignment-subject" type="text"
+                         placeholder="Subject (e.g. Math)"
+                         class="w-full text-[13px] px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 outline-none">
+                  <input id="assignment-title" type="text"
+                         placeholder="Title / description"
+                         class="w-full text-[13px] px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 outline-none">
+                  <input id="assignment-due" type="date"
+                         class="w-full text-[13px] px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 outline-none">
+
+                  <!-- File/image upload for assignments -->
+                  <div class="flex flex-col gap-1 mt-1 text-[11px] text-slate-400 dark:text-slate-500">
+                    <div class="flex items-center gap-2">
+                      <button type="button"
+                              onclick="document.getElementById('assignment-file-input').click()"
+                              class="px-3 py-1.5 rounded-full bg-amber-500 hover:bg-amber-600 text-white text-[11px] shadow-md shadow-amber-500/40 flex items-center gap-1.5">
+                        📎 Upload files
+                      </button>
+                      <input id="assignment-file-input"
+                             type="file"
+                             multiple
+                             accept="image/*,.pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt"
+                             class="hidden"
+                             onchange="handleAssignmentFileUpload(this)">
+                    </div>
+                    <div id="assignment-files-preview" class="flex flex-wrap gap-1"></div>
+                  </div>
+
+                  <div class="flex items-center justify-between mt-1">
+                    <button onclick="quickAddAssignment()"
+                            class="text-[11px] px-2.5 py-1.5 rounded-full bg-amber-500 text-white shadow-md shadow-amber-500/40">
+                      Add Assignment
+                    </button>
+                    <button onclick="switchTab('home')"
+                            class="text-[11px] text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300">
+                      Back to Home
+                    </button>
+                  </div>
+                  <p class="mt-2 text-[11px] text-slate-500 dark:text-slate-400">
+                    Tip: You can also say <span class="font-mono bg-slate-900 text-slate-100 px-1.5 py-0.5 rounded">'Jarvis open assignments'</span>.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TIMETABLE TAB -->
+        <div id="tab-timetable" class="tab hidden space-y-4 sm:space-y-6">
+          <div class="glass-card section-card p-4 sm:p-5">
+            <div class="flex items-center justify-between mb-3 sm:mb-4">
+              <div>
+                <p class="text-xs uppercase tracking-[0.18em] text-slate-400 dark:text-slate-500 font-semibold">
+                  Timetable
+                </p>
+                <p class="text-sm text-slate-600 dark:text-slate-200">
+                  Plan your weekly schedule. Jarvis summarizes today on the Home tab.
+                </p>
+              </div>
+              <div class="flex items-center gap-2 text-[11px] text-slate-400 dark:text-slate-500">
+                <button onclick="resetTimetable()"
+                        class="px-2.5 py-1.5 rounded-full border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800">
+                  Reset timetable
+                </button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-4 gap-4 sm:gap-5">
+              <!-- Timetable grid -->
+              <div class="lg:col-span-3 border border-slate-200 dark:border-slate-800 rounded-2xl bg-white/70 dark:bg-slate-950/70 p-3 sm:p-4 overflow-x-auto text-xs sm:text-[13px]">
+                <table class="min-w-full border-collapse">
+                  <thead>
+                  <tr class="text-left text-[11px] uppercase tracking-[0.16em] text-slate-400 dark:text-slate-500">
+                    <th class="py-2 pr-3">Time</th>
+                    <th class="py-2 px-2">Mon</th>
+                    <th class="py-2 px-2">Tue</th>
+                    <th class="py-2 px-2">Wed</th>
+                    <th class="py-2 px-2">Thu</th>
+                    <th class="py-2 px-2">Fri</th>
+                    <th class="py-2 px-2">Sat</th>
+                  </tr>
+                  </thead>
+                  <tbody id="timetable-body" class="align-top">
+                  <!-- JS populates -->
+                  </tbody>
+                </table>
+              </div>
+
+              <!-- Quick add / sample -->
+              <div class="lg:col-span-1 border border-slate-200 dark:border-slate-800 rounded-2xl bg-slate-50/70 dark:bg-slate-900/60 p-3 space-y-2">
+                <p class="text-xs uppercase tracking-[0.16em] text-slate-500 dark:text-slate-400 font-semibold">
+                  Quick Fill
+                </p>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400">
+                  Double-click cells to edit subjects. Jarvis will show today's schedule on Home.
+                </p>
+                <button onclick="fillSampleTimetable()"
+                        class="mt-2 text-[11px] px-2.5 py-1.5 rounded-full bg-sky-500 text-white shadow-md shadow-sky-500/40">
+                  Fill sample timetable
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- POMODORO TAB -->
+        <div id="tab-pomodoro" class="tab hidden space-y-4 sm:space-y-6">
+          <div class="glass-card section-card p-4 sm:p-5">
+            <div class="flex items-center justify-between mb-3 sm:mb-4">
+              <div>
+                <p class="text-xs uppercase tracking-[0.18em] text-slate-400 dark:text-slate-500 font-semibold">
+                  Pomodoro
+                </p>
+                <p class="text-sm text-slate-600 dark:text-slate-200">
+                  Classic 25 / 5 focus timer. Jarvis can start or pause it by voice.
+                </p>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
+              <div class="md:col-span-2 border border-slate-200 dark:border-slate-800 rounded-2xl bg-slate-950 text-slate-50 p-4 sm:p-6 flex flex-col items-center justify-center relative overflow-hidden">
+                <div class="absolute inset-0 opacity-50">
+                  <div class="absolute -right-24 -top-24 w-64 h-64 rounded-full bg-gradient-to-tr from-rose-500/40 to-fuchsia-500/30 blur-3xl"></div>
+                  <div class="absolute -left-24 bottom-[-40px] w-64 h-64 rounded-full bg-gradient-to-tr from-indigo-500/40 to-sky-500/30 blur-3xl"></div>
+                </div>
+
+                <div class="relative z-10 flex flex-col items-center gap-3">
+                  <div class="text-[11px] uppercase tracking-[0.2em] text-slate-400">
+                    Focus Session
+                  </div>
+                  <div id="pomodoro-time"
+                       class="text-5xl sm:text-6xl font-semibold tracking-tight">
+                    25:00
+                  </div>
+                  <div class="text-[11px] text-slate-400">
+                    <span id="pomodoro-status">Ready</span>
+                    <span class="mx-2">•</span>
+                    <span>Say "<span class="font-mono">Jarvis start pomodoro</span>"</span>
+                  </div>
+
+                  <div class="mt-3 flex items-center gap-3">
+                    <button onclick="togglePomodoro()"
+                            class="px-3 sm:px-4 py-1.5 rounded-full bg-emerald-500 text-white text-xs font-medium shadow-md shadow-emerald-500/40">
+                      Start / Pause
+                    </button>
+                    <button onclick="resetPomodoro()"
+                            class="px-3 py-1.5 rounded-full bg-slate-800 text-slate-200 text-xs border border-slate-700">
+                      Reset
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="md:col-span-1 border border-slate-200 dark:border-slate-800 rounded-2xl bg-slate-50/70 dark:bg-slate-900/60 p-3 space-y-2">
+                <p class="text-xs uppercase tracking-[0.16em] text-slate-500 dark:text-slate-400 font-semibold">
+                  Focus Tips
+                </p>
+                <ul class="text-[11px] text-slate-500 dark:text-slate-400 space-y-1.5 list-disc list-inside">
+                  <li>Before you start, decide one clear task.</li>
+                  <li>Keep your phone away or on Do Not Disturb.</li>
+                  <li>Use breaks to stretch or drink water, not scroll.</li>
+                  <li>After 4 pomodoros, take a longer 15–20 min break.</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- CALCULATOR TAB -->
+<div id="tab-calculator" class="tab hidden space-y-4 sm:space-y-6">
+  <div class="glass-card section-card p-4 sm:p-5">
+    <div class="flex items-center justify-between mb-3 sm:mb-4">
+      <div>
+        <p class="text-xs uppercase tracking-[0.18em] text-slate-400 dark:text-slate-500 font-semibold">
+          Calculator
+        </p>
+        <p class="text-sm text-slate-600 dark:text-slate-200">
+          Basic + advanced calculator. Use it with voice commands like
+          <span class="font-mono text-xs bg-slate-900 text-slate-100 px-1.5 py-0.5 rounded">
+            Jarvis calculate 12 plus 6
+          </span>.
+        </p>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-5">
+      <!-- Display / meta -->
+      <div class="lg:col-span-1 border border-slate-200 dark:border-slate-800 rounded-2xl bg-slate-950 text-slate-50 p-4 flex flex-col justify-between">
+        <div>
+          <div id="calc-display" class="text-right text-3xl font-semibold min-h-[40px] tracking-tight">0</div>
+          <div id="calc-expression" class="text-right text-xs text-slate-400 mt-1 min-h-[16px]"></div>
+        </div>
+        <div class="mt-3 flex items-center justify-between text-[11px] text-slate-400">
+          <div class="flex flex-col gap-1">
+            <span id="calc-mode-label">Basic &amp; advanced calculator</span>
+            <span id="calc-memory-chip" class="inline-flex items-center px-2 py-0.5 rounded-full bg-slate-800 text-slate-100 text-[10px] hidden">
+              M:<span id="calc-memory-value" class="ml-1">0</span>
+            </span>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="calc-sci-toggle" class="px-2 py-1 rounded-full bg-slate-800 text-slate-100 text-[11px]">
+              Sci
+            </button>
+            <button onclick="clearCalculator()" class="px-2.5 py-1 rounded-full bg-slate-800 text-slate-100 text-[11px]">
+              AC
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Keypad -->
+      <div class="lg:col-span-2 border border-slate-200 dark:border-slate-800 rounded-2xl bg-slate-50/70 dark:bg-slate-900/60 p-3">
+        <div class="grid grid-cols-4 gap-2 text-sm">
+          <!-- memory row -->
+          <button class="calc-btn-fn" data-fn="mc">MC</button>
+          <button class="calc-btn-fn" data-fn="mr">MR</button>
+          <button class="calc-btn-fn" data-fn="mplus">M+</button>
+          <button class="calc-btn-fn" data-fn="mminus">M−</button>
+
+          <!-- parentheses / percent -->
+          <button class="calc-btn" data-value="(">(</button>
+          <button class="calc-btn" data-value=")">)</button>
+          <button class="calc-btn-op" data-value="%">%</button>
+          <button class="calc-btn-op" data-value="/">÷</button>
+
+          <!-- digits -->
+          <button class="calc-btn" data-value="7">7</button>
+          <button class="calc-btn" data-value="8">8</button>
+          <button class="calc-btn" data-value="9">9</button>
+          <button class="calc-btn-op" data-value="*">×</button>
+
+          <button class="calc-btn" data-value="4">4</button>
+          <button class="calc-btn" data-value="5">5</button>
+          <button class="calc-btn" data-value="6">6</button>
+          <button class="calc-btn-op" data-value="-">−</button>
+
+          <button class="calc-btn" data-value="1">1</button>
+          <button class="calc-btn" data-value="2">2</button>
+          <button class="calc-btn" data-value="3">3</button>
+          <button class="calc-btn-op" data-value="+">+</button>
+
+          <!-- bottom row -->
+          <button class="calc-btn-fn" data-fn="sign">+ / −</button>
+          <button class="calc-btn" data-value="0">0</button>
+          <button class="calc-btn" data-value=".">.</button>
+          <button class="calc-btn-eq" data-value="=">=</button>
+
+          <!-- extra scientific row (always visible) -->
+          <button class="calc-btn-fn" data-fn="square">x²</button>
+          <button class="calc-btn-fn" data-fn="sqrt">√x</button>
+          <button class="calc-btn-fn" data-fn="inv">1/x</button>
+          <button class="calc-btn-fn" data-fn="back">⌫</button>
+
+          <!-- scientific mode rows (hidden until Sci is toggled) -->
+          <button class="calc-btn-fn calc-sci hidden" data-fn="sin">sin</button>
+          <button class="calc-btn-fn calc-sci hidden" data-fn="cos">cos</button>
+          <button class="calc-btn-fn calc-sci hidden" data-fn="tan">tan</button>
+          <button class="calc-btn-fn calc-sci hidden" data-fn="pi">π</button>
+
+          <button class="calc-btn-fn calc-sci hidden" data-fn="asin">asin</button>
+          <button class="calc-btn-fn calc-sci hidden" data-fn="acos">acos</button>
+          <button class="calc-btn-fn calc-sci hidden" data-fn="atan">atan</button>
+          <button class="calc-btn-fn calc-sci hidden" data-fn="econst">e</button>
+
+          <button class="calc-btn-fn calc-sci hidden" data-fn="ln">ln</button>
+          <button class="calc-btn-fn calc-sci hidden" data-fn="log10">log</button>
+          <button class="calc-btn-fn calc-sci hidden" data-fn="exp">eˣ</button>
+          <button class="calc-btn-fn calc-sci hidden" data-fn="fact">x!</button>
+
+          <button class="calc-btn-fn calc-sci hidden" data-fn="rand">Rand</button>
+        </div>
+        <p class="mt-2 text-[11px] text-slate-500 dark:text-slate-400">
+          Tips: use <span class="font-mono">()</span> for bracket maths, 
+          <span class="font-mono">%</span> for percent, and the last row for quick square / root / reciprocal.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <div class="glass-card section-card p-4 sm:p-5">
+    <div class="flex items-center justify-between mb-3 sm:mb-4">
+      <div>
+        <p class="text-xs uppercase tracking-[0.18em] text-slate-400 dark:text-slate-500 font-semibold">
+          History
+        </p>
+        <p class="text-xs text-slate-500 dark:text-slate-400">
+          Recent calculations (voice + buttons). Tap any result to copy.
+        </p>
+      </div>
+      <button id="calc-history-clear"
+              class="px-2 py-1 rounded-full border border-slate-600 text-[11px] text-slate-200 hover:bg-slate-800/80">
+        Clear
+      </button>
+    </div>
+    <div id="calc-history-container"
+         class="border border-slate-800/60 rounded-2xl bg-slate-900/60 max-h-64 overflow-y-auto px-3 py-2">
+      <p id="calc-history-empty" class="text-[11px] text-slate-500">
+        No calculations yet. Use the calculator or voice commands and they will appear here.
+      </p>
+      <div id="calc-history-list" class="divide-y divide-slate-800/40 text-slate-100 text-[11px] sm:text-xs mt-1">
+        <!-- history entries -->
+      </div>
+    </div>
+  </div>
+</div>
+
+        <!-- SEARCH TAB -->
+        <div id="tab-search" class="tab hidden space-y-4 sm:space-y-6">
+          <div class="glass-card section-card p-4 sm:p-5">
+            <div class="flex items-center justify-between mb-3 sm:mb-4">
+              <div>
+                <p class="text-xs uppercase tracking-[0.18em] text-slate-400 dark:text-slate-500 font-semibold">
+                  Web Search
+                </p>
+                <p class="text-sm text-slate-600 dark:text-slate-200">
+                  Ask Jarvis to look something up, or type and search.
+                </p>
+              </div>
+              <button onclick="voiceSearch()"
+                      class="text-xs sm:text-[11px] px-2.5 py-1.5 rounded-full border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-200 bg-slate-50 dark:bg-slate-900 flex items-center gap-1.5">
+                🎙 <span>Voice Search</span>
+              </button>
+            </div>
+
+            <div class="space-y-3 sm:space-y-4">
+              <div class="flex flex-col sm:flex-row gap-2">
+                <input id="search-q" type="text"
+                       placeholder="Ask about any concept (e.g., Newton's Laws, Photosynthesis)…"
+                       class="flex-1 text-[13px] sm:text-sm px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 outline-none focus:ring-2 focus:ring-indigo-500/50">
+                <button onclick="doWikiSearch()"
+                        class="text-xs sm:text-[13px] px-3 sm:px-4 py-2 rounded-xl bg-indigo-500 text-white shadow-md shadow-indigo-500/40 flex items-center gap-1.5 justify-center">
+                  🔍 <span>Search</span>
+                </button>
+              </div>
+
+              <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-5">
+                <div class="lg:col-span-2 border border-slate-200 dark:border-slate-800 rounded-2xl bg-white/70 dark:bg-slate-950/70 p-3 sm:p-4 text-[13px] sm:text-sm">
+                  <h3 id="wiki-title" class="font-semibold mb-1 text-slate-900 dark:text-slate-100">
+                    Result title will appear here
+                  </h3>
+                  <div id="wiki-content" class="text-slate-600 dark:text-slate-300 text-[13px] leading-relaxed min-h-[80px]">
+                    Type a query or say "Jarvis search the web for &lt;topic&gt;".
+                  </div>
+                </div>
+
+                <div class="lg:col-span-1 border border-slate-200 dark:border-slate-800 rounded-2xl bg-slate-50/70 dark:bg-slate-900/60 p-3 flex flex-col justify-between text-[11px] text-slate-500 dark:text-slate-400">
+                  <div>
+                    <p class="uppercase tracking-[0.16em] text-slate-500 dark:text-slate-400 font-semibold mb-1">
+                      Jarvis Hint
+                    </p>
+                    <p class="mb-1">
+                      You can say:
+                    </p>
+                    <ul class="list-disc list-inside space-y-0.5">
+                      <li><span class="font-mono">'Jarvis search the web for black holes'</span></li>
+                      <li><span class="font-mono">'Jarvis read summary'</span></li>
+                    </ul>
+                  </div>
+                  <div class="mt-2">
+                    <button onclick="readCurrentSummary()"
+                            class="px-2.5 py-1.5 rounded-full bg-slate-900 text-slate-100 text-[11px]">
+                      🔊 Read summary aloud
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </section>
+    </div>
+  </main>
+
+  <footer class="border-t border-slate-200 dark:border-slate-800 text-[11px] text-center text-slate-400 dark:text-slate-500 py-2">
+    Jarvis Student Assistant · Voice-First · Runs in your browser
+  </footer>
+</div>
+
+<script>
+  // ===================== THEME TOGGLE =====================
+  const root = document.documentElement;
+  function applySavedTheme() {
+    const saved = localStorage.getItem('jarvis-theme');
+    if (saved === 'dark') {
+      root.classList.add('dark');
+      document.getElementById('theme-icon').textContent = '☀️';
+    } else {
+      root.classList.remove('dark');
+      document.getElementById('theme-icon').textContent = '🌙';
+    }
+  }
+  function toggleTheme() {
+    const isDark = root.classList.toggle('dark');
+    localStorage.setItem('jarvis-theme', isDark ? 'dark' : 'light');
+    document.getElementById('theme-icon').textContent = isDark ? '☀️' : '🌙';
+  }
+  applySavedTheme();
+  // ===================== SIMPLE LOGIN SYSTEM (UNIQUE USERS + REGISTER) =====================
+  const JARVIS_USERS_KEY = 'jarvis-users';
+  const JARVIS_CURRENT_USER_ID_KEY = 'jarvis-current-user-id';
+
+  function loadJarvisUsers() {
+    try {
+      const raw = localStorage.getItem(JARVIS_USERS_KEY);
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (e) {
+      console.error('Failed to load Jarvis users:', e);
+      return [];
+    }
+  }
+
+  function saveJarvisUsers(users) {
+    localStorage.setItem(JARVIS_USERS_KEY, JSON.stringify(users));
+  }
+
+  function showApp() {
+    const loginScreen = document.getElementById('login-screen');
+    const app = document.getElementById('app');
+    if (loginScreen) loginScreen.classList.add('hidden');
+    if (app) app.classList.remove('hidden');
+  }
+
+  // LOGIN: only allows existing users
+  function handleLogin(event) {
+    event.preventDefault();
+    const nameInput = document.getElementById('login-name');
+    const passInput = document.getElementById('login-pass');
+
+    const name = nameInput ? nameInput.value.trim() : '';
+    const pass = passInput ? passInput.value.trim() : '';
+
+    if (!name || !pass) {
+      alert('Please enter name and passcode.');
+      return false;
+    }
+
+    const users = loadJarvisUsers();
+    const user = users.find(u => u.name === name);
+
+    if (!user) {
+      alert('No such user. Please register first.');
+      return false;
+    }
+
+    if (user.password !== pass) {
+      alert('Incorrect passcode for this user.');
+      return false;
+    }
+
+    // Store current session
+    localStorage.setItem('jarvis-logged-in', 'true');
+    localStorage.setItem('jarvis-user-name', name);
+    localStorage.setItem(JARVIS_CURRENT_USER_ID_KEY, user.id);
+
+    showApp();
+    if (typeof jarvisSpeak === 'function') {
+      jarvisSpeak('Welcome ' + name + '. Jarvis is ready.');
+    }
+    return false;
+  }
+
+  // REGISTER MODAL HELPERS
+  function openRegisterModal() {
+    const modal = document.getElementById('register-modal');
+    if (modal) modal.classList.remove('hidden');
+  }
+
+  function closeRegisterModal() {
+    const modal = document.getElementById('register-modal');
+    if (modal) modal.classList.add('hidden');
+    const err = document.getElementById('reg-error');
+    if (err) err.textContent = '';
+  }
+
+  // REGISTER: create unique user
+  function handleRegister() {
+    const nameInput = document.getElementById('reg-name');
+    const passInput = document.getElementById('reg-pass');
+    const pass2Input = document.getElementById('reg-pass2');
+    const errorEl = document.getElementById('reg-error');
+
+    const name = nameInput ? nameInput.value.trim() : '';
+    const pass = passInput ? passInput.value : '';
+    const pass2 = pass2Input ? pass2Input.value : '';
+
+    if (errorEl) errorEl.textContent = '';
+
+    if (!name || !pass || !pass2) {
+      if (errorEl) errorEl.textContent = 'All fields are required.';
+      return;
+    }
+
+    if (pass !== pass2) {
+      if (errorEl) errorEl.textContent = 'Passcodes do not match.';
+      return;
+    }
+
+    let users = loadJarvisUsers();
+    let existing = users.find(u => u.name === name);
+    if (existing) {
+      if (errorEl) errorEl.textContent = 'That name is already registered.';
+      return;
+    }
+
+    const user = {
+      id: Date.now().toString(36) + Math.random().toString(36).slice(2),
+      name,
+      password: pass   // demo only – stored in plain text in localStorage
+    };
+
+    users.push(user);
+    saveJarvisUsers(users);
+
+    // Clear fields
+    if (nameInput) nameInput.value = '';
+    if (passInput) passInput.value = '';
+    if (pass2Input) pass2Input.value = '';
+
+    // Close modal
+    closeRegisterModal();
+
+    // Pre-fill login form with new name
+    const loginName = document.getElementById('login-name');
+    if (loginName) loginName.value = name;
+
+    alert('Account created. You can now log in.');
+  }
+
+  // On page load, decide whether to show login or app
+  window.addEventListener('load', () => {
+    const loggedIn = localStorage.getItem('jarvis-logged-in') === 'true';
+    const loginScreen = document.getElementById('login-screen');
+    const app = document.getElementById('app');
+
+    if (loggedIn) {
+      if (loginScreen) loginScreen.classList.add('hidden');
+      if (app) app.classList.remove('hidden');
+    } else {
+      if (loginScreen) loginScreen.classList.remove('hidden');
+      if (app) app.classList.add('hidden');
+    }
+  });
+
+  // ===================== LOGOUT (session only) =====================
+  function logoutUser() {
+    if (!confirm('Logout from Jarvis?')) return;
+
+    // Only clear the current session, keep saved users / notes / assignments
+    localStorage.removeItem('jarvis-logged-in');
+    localStorage.removeItem('jarvis-user-name');
+    localStorage.removeItem(JARVIS_CURRENT_USER_ID_KEY);
+
+    location.reload();
+  }
+
+
+
+  // ===================== TAB HANDLING =====================
+  function switchTab(tabId) {
+    document.querySelectorAll('.tab').forEach(el => el.classList.add('hidden'));
+    document.getElementById('tab-' + tabId).classList.remove('hidden');
+
+    document.querySelectorAll('[data-tab-target]').forEach(btn => {
+      if (btn.getAttribute('data-tab-target') === tabId) {
+        btn.dataset.active = 'true';
+        btn.classList.add('nav-pill-active');
+      } else {
+        btn.dataset.active = 'false';
+        btn.classList.remove('nav-pill-active');
+      }
+    });
+
+    addLog('Switched to tab: ' + tabId, 'info');
+  }
+
+  // ===================== DATE & GREETING =====================
+  function updateGreeting() {
+    const now = new Date();
+    const hours = now.getHours();
+    let g = 'Hey, I\'m Jarvis.';
+    if (hours < 5) g = 'Late night? Jarvis is with you.';
+    else if (hours < 12) g = 'Good morning. Let\'s make today productive.';
+    else if (hours < 18) g = 'Good afternoon. Time to crush your tasks.';
+    else g = 'Good evening. Perfect time for deep work.';
+    document.getElementById('greeting').textContent = g;
+
+    const options = { weekday: 'long', month: 'long', day: 'numeric' };
+    document.getElementById('date-display').textContent = now.toLocaleDateString(undefined, options);
+  }
+  updateGreeting();
+
+  // ===================== LOGGING =====================
+  function addLog(message, type = 'info') {
+    const logEl = document.getElementById('log');
+    if (!logEl) return;
+    const line = document.createElement('div');
+    const time = new Date().toLocaleTimeString();
+    const color = type === 'error' ? 'text-rose-500' : type === 'warn' ? 'text-amber-500' : 'text-slate-500';
+    line.className = `flex justify-between gap-2 ${color}`;
+    line.innerHTML = `<span>${message}</span><span class="text-[10px] opacity-70">${time}</span>`;
+    logEl.appendChild(line);
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+  function clearLog() {
+    const logEl = document.getElementById('log');
+    if (logEl) logEl.innerHTML = '';
+  }
+
+  // ===================== TEXT TO SPEECH =====================
+  let ttsEnabled = true;
+  function jarvisSpeak(text) {
+    if (!ttsEnabled || !('speechSynthesis' in window)) return;
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.lang = 'en-IN';
+    utter.rate = 1;
+    speechSynthesis.speak(utter);
+    addLog('Jarvis: ' + text, 'info');
+  }
+  function toggleTTS() {
+    ttsEnabled = !ttsEnabled;
+    document.getElementById('tts-status').innerHTML =
+      'Voice replies: <span class="font-medium ' + (ttsEnabled ? 'text-emerald-500' : 'text-rose-500') + '">' +
+      (ttsEnabled ? 'Enabled' : 'Muted') + '</span>';
+  }
+
+  // ===================== HOTWORD LISTENING =====================
+  let hotwordRecognizer = null;
+  let hotwordActive = true;
+
+function initHotword() {
+  if (!('SpeechRecognition' in window || 'webkitSpeechRecognition' in window)) {
+    addLog('Speech recognition not supported', 'error');
+    document.getElementById('wakeword-status').innerHTML =
+      '<span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span> Hotword: <span class="font-medium text-rose-500">Unsupported</span>';
+    return;
+  }
+
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  hotwordRecognizer = new SR();
+  hotwordRecognizer.lang = 'en-IN';
+  hotwordRecognizer.continuous = true;
+  hotwordRecognizer.interimResults = false;
+
+  hotwordRecognizer.onstart = () => {
+    addLog('Hotword listener started');
+  };
+
+  hotwordRecognizer.onerror = (e) => {
+    // "aborted" happens when Chrome restarts internally – not a real error
+    if (e.error === 'aborted' || e.error === 'no-speech') return;
+
+    // If the user denied mic permission or the service is not allowed,
+    // stop trying to restart the hotword listener so we don't keep
+    // popping up permission dialogs.
+    if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
+      hotwordActive = false;
+      try { hotwordRecognizer.stop(); } catch {}
+      const statusEl = document.getElementById('wakeword-status');
+      if (statusEl) {
+        statusEl.innerHTML =
+          '<span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>' +
+          ' Hotword: <span class="font-medium text-rose-500">Permission needed</span>';
+      }
+      addLog('Hotword disabled because microphone permission was denied.', 'error');
+      return;
+    }
+
+    addLog('Hotword error: ' + e.error, 'error');
+  };
+
+  hotwordRecognizer.onend = () => {
+    if (hotwordActive) {
+      setTimeout(() => {
+        try { hotwordRecognizer.start(); } catch {}
+      }, 800);
+    }
+  };
+
+  hotwordRecognizer.onresult = (event) => {
+    const last = event.results[event.results.length - 1];
+    const text = last[0].transcript.trim().toLowerCase();
+    document.getElementById('last-recognition').textContent = 'Heard: ' + text;
+
+    // If user said "jarvis ..." treat the WHOLE thing as a command
+    if (text.includes('jarvis')) {
+      addLog('Wake word detected: ' + text, 'info');
+      // directly send it to the central command router
+      handleVoiceCommand(text);
+    }
+  };
+
+  try {
+    hotwordRecognizer.start();
+  } catch (e) {
+    console.warn(e);
+  }
+}
+
+  function pauseHotwordListening() {
+    hotwordActive = false;
+    if (hotwordRecognizer) {
+      try { hotwordRecognizer.stop(); } catch {}
+    }
+    document.getElementById('wakeword-status').innerHTML =
+      '<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span> Hotword: <span class="font-medium text-amber-400">Paused</span>';
+  }
+
+  function resumeHotwordListening() {
+    hotwordActive = true;
+    if (hotwordRecognizer) {
+      try { hotwordRecognizer.start(); } catch {}
+    }
+    document.getElementById('wakeword-status').innerHTML =
+      '<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 ping-dot"></span> Hotword: <span class="font-medium text-slate-200">On</span>';
+  }
+
+  
+  // ===================== WEATHER (Open-Meteo API) =====================
+  async function getWeather() {
+    if (!navigator.geolocation) {
+      jarvisSpeak('Geolocation is not supported in this browser.');
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        const { latitude, longitude } = pos.coords;
+        const url =
+          'https://api.open-meteo.com/v1/forecast?latitude=' +
+          latitude +
+          '&longitude=' +
+          longitude +
+          '&current_weather=true';
+        try {
+          const resp = await fetch(url);
+          const data = await resp.json();
+          if (!data.current_weather) {
+            jarvisSpeak('I could not read the weather right now.');
+            return;
+          }
+          const w = data.current_weather;
+          const msg =
+            'The temperature is ' +
+            w.temperature +
+            ' degrees Celsius with wind speed ' +
+            w.windspeed +
+            ' kilometers per hour.';
+          jarvisSpeak(msg);
+          addLog('Weather: ' + msg, 'info');
+        } catch (e) {
+          console.error(e);
+          jarvisSpeak('Unable to fetch weather at the moment.');
+        }
+      },
+      () => {
+        jarvisSpeak('I cannot access your location for weather.');
+      }
+    );
+  }
+
+// ===================== NOTES SYSTEM =====================
+  let NOTES = JSON.parse(localStorage.getItem('jarvis-notes') || '[]');
+  let CURRENT_NOTE_ID = null;
+  let continuousDictationActive = false;
+  let noteRecognizer = null;
+
+  function saveNotesToStorage() {
+    localStorage.setItem('jarvis-notes', JSON.stringify(NOTES));
+    document.getElementById('summary-notes-count').textContent = NOTES.length;
+    document.getElementById('notes-count-display').textContent = NOTES.length + ' notes';
+  }
+
+  function renderNotesList() {
+    const list = document.getElementById('notes-list');
+    list.innerHTML = '';
+    if (NOTES.length === 0) {
+      list.innerHTML = '<div class="px-3 py-4 text-slate-400 dark:text-slate-500">No notes yet. Create one or say "Jarvis take a note…".</div>';
+      return;
+    }
+    NOTES.forEach(note => {
+      const item = document.createElement('button');
+      item.className = 'w-full text-left px-3 py-2 hover:bg-slate-100 dark:hover:bg-slate-800 flex flex-col gap-0.5';
+      if (note.id === CURRENT_NOTE_ID) {
+        item.classList.add('bg-slate-100/80', 'dark:bg-slate-800/80');
+      }
+      item.innerHTML = `
+        <div class="flex items-center justify-between gap-2">
+          <span class="font-medium text-slate-800 dark:text-slate-100 text-[13px] truncate">${note.title || 'Untitled'}</span>
+          <span class="text-[10px] text-slate-400">${new Date(note.updated).toLocaleString()}</span>
+        </div>
+        <div class="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-2">${note.content.replace(/\n/g, ' ')}</div>
+      `;
+      item.onclick = () => openNote(note.id);
+      list.appendChild(item);
+    });
+  }
+
+  function createNote() {
+    const id = Date.now().toString();
+    const note = {
+      id,
+      title: 'Untitled',
+      content: '',
+      created: new Date().toISOString(),
+      updated: new Date().toISOString()
+    };
+    NOTES.unshift(note);
+    CURRENT_NOTE_ID = id;
+    saveNotesToStorage();
+    renderNotesList();
+    loadNoteIntoEditor(note);
+    addLog('Created new note', 'info');
+  }
+
+  function openNote(id) {
+    const note = NOTES.find(n => n.id === id);
+    if (!note) return;
+    CURRENT_NOTE_ID = id;
+    loadNoteIntoEditor(note);
+    renderNotesList();
+    addLog('Opened note: ' + (note.title || 'Untitled'), 'info');
+  }
+
+  function loadNoteIntoEditor(note) {
+    document.getElementById('note-title-input').value = note.title || '';
+    document.getElementById('note-content-input').value = note.content || '';
+    document.getElementById('note-status').textContent = 'Editing note created ' + new Date(note.created).toLocaleString();
+  }
+function saveNote() {
+  // Always ensure there is a current note record
+  if (!CURRENT_NOTE_ID) {
+    createNote();
+  }
+
+  const note = NOTES.find(n => n.id === CURRENT_NOTE_ID);
+  if (!note) return;
+
+  note.title = document.getElementById('note-title-input').value || 'Untitled';
+  note.content = document.getElementById('note-content-input').value || '';
+  note.updated = new Date().toISOString();
+
+  saveNotesToStorage();
+  renderNotesList();
+  document.getElementById('note-status').textContent =
+    'Saved at ' + new Date().toLocaleTimeString();
+  addLog('Saved note: ' + note.title, 'info');
+}
+
+
+  // Single dictation into current note
+function startNoteDictation() {
+  if (!('SpeechRecognition' in window || 'webkitSpeechRecognition' in window)) {
+    alert('Speech recognition not supported in this browser.');
+    return;
+  }
+
+  // Make sure a note exists so we can save into it
+  if (!CURRENT_NOTE_ID) {
+    createNote();
+  }
+
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const recognizer = new SR();
+  recognizer.lang = 'en-IN';
+  recognizer.continuous = false;
+  recognizer.interimResults = false;
+
+  recognizer.onstart = () => {
+    // Pause wake word so only this recognizer uses the mic
+    if (typeof pauseHotwordListening === 'function') {
+      pauseHotwordListening();
+    }
+    document.getElementById('note-status').textContent =
+      'Listening for note dictation…';
+  };
+
+  recognizer.onerror = (e) => {
+    addLog('Note dictation error: ' + e.error, 'error');
+    document.getElementById('note-status').textContent = 'Dictation error.';
+    if (typeof resumeHotwordListening === 'function') {
+      resumeHotwordListening();
+    }
+  };
+
+  recognizer.onend = () => {
+    document.getElementById('note-status').textContent = 'Dictation finished.';
+    if (typeof resumeHotwordListening === 'function') {
+      resumeHotwordListening();
+    }
+  };
+
+  recognizer.onresult = (event) => {
+    const text = event.results[0][0].transcript;
+    const textarea = document.getElementById('note-content-input');
+    textarea.value = (textarea.value + ' ' + text).trim();
+    saveNote();
+    jarvisSpeak('Note updated.');
+  };
+
+  recognizer.start();
+}
+
+// Continuous dictation
+function initContinuousRecognizer() {
+  if (!('SpeechRecognition' in window || 'webkitSpeechRecognition' in window)) return null;
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const rec = new SR();
+  rec.lang = 'en-IN';
+  rec.continuous = true;
+  rec.interimResults = false;
+
+  rec.onstart = () => {
+    document.getElementById('note-status').textContent =
+      'Continuous dictation: listening…';
+  };
+
+  rec.onerror = (e) => {
+    addLog('Continuous dictation error: ' + e.error, 'error');
+    document.getElementById('note-status').textContent = 'Dictation error.';
+    continuousDictationActive = false;
+    const btn = document.getElementById('note-continuous-btn');
+    if (btn) {
+      btn.classList.remove('bg-emerald-500', 'text-white');
+    }
+    if (typeof resumeHotwordListening === 'function') {
+      resumeHotwordListening();
+    }
+  };
+
+  rec.onend = () => {
+    if (continuousDictationActive) {
+      // try to restart if still marked active
+      try { rec.start(); } catch {}
+    } else {
+      document.getElementById('note-status').textContent =
+        'Continuous dictation stopped.';
+    }
+  };
+
+  rec.onresult = (event) => {
+    const text = event.results[event.results.length - 1][0].transcript;
+    const textarea = document.getElementById('note-content-input');
+    textarea.value = (textarea.value + ' ' + text).trim();
+    saveNote();
+  };
+
+  return rec;
+}
+
+function toggleContinuousDictation() {
+  if (!noteRecognizer) {
+    noteRecognizer = initContinuousRecognizer();
+  }
+  if (!noteRecognizer) {
+    alert('Speech recognition not supported.');
+    return;
+  }
+
+  // Make sure a note exists to receive the text
+  if (!CURRENT_NOTE_ID) {
+    createNote();
+  }
+
+  continuousDictationActive = !continuousDictationActive;
+  const btn = document.getElementById('note-continuous-btn');
+
+  if (continuousDictationActive) {
+    if (typeof pauseHotwordListening === 'function') {
+      pauseHotwordListening();
+    }
+    try { noteRecognizer.start(); } catch {}
+    if (btn) btn.classList.add('bg-emerald-500', 'text-white');
+    document.getElementById('note-status').textContent =
+      'Continuous dictation: listening…';
+    jarvisSpeak('Continuous dictation started.');
+  } else {
+    try { noteRecognizer.stop(); } catch {}
+    if (typeof resumeHotwordListening === 'function') {
+      resumeHotwordListening();
+    }
+    if (btn) btn.classList.remove('bg-emerald-500', 'text-white');
+    document.getElementById('note-status').textContent =
+      'Continuous dictation stopped.';
+    jarvisSpeak('Continuous dictation stopped.');
+  }
+}
+
+
+  
+  // ===================== NOTES & ASSIGNMENTS FILE UPLOADS =====================
+
+  // Notes: show attached files/images as chips and open them in a new tab
+  function handleNoteFileUpload(inputEl) {
+    const files = Array.from(inputEl.files || []);
+    const list = document.getElementById('note-files-list');
+    if (!list) return;
+
+    list.innerHTML = '';
+
+    if (!files.length) {
+      const span = document.createElement('span');
+      span.className = 'text-[11px] text-slate-400 dark:text-slate-500';
+      span.textContent = 'No files attached.';
+      list.appendChild(span);
+      return;
+    }
+
+    files.forEach(file => {
+      const url = URL.createObjectURL(file);
+      const link = document.createElement('a');
+      const icon = file.type && file.type.startsWith('image/') ? '🖼' : '📄';
+
+      link.textContent = icon + ' ' + file.name;
+      link.href = url;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.className = 'px-2 py-0.5 rounded-full border border-slate-200 dark:border-slate-700 text-[11px] text-slate-600 dark:text-slate-200';
+
+      list.appendChild(link);
+    });
+  }
+
+  // Assignments: show attached files/images under Quick Add as chips
+  function handleAssignmentFileUpload(inputEl) {
+    const files = Array.from(inputEl.files || []);
+    const preview = document.getElementById('assignment-files-preview');
+    if (!preview) return;
+
+    preview.innerHTML = '';
+
+    if (!files.length) {
+      const span = document.createElement('span');
+      span.className = 'text-[11px] text-slate-400 dark:text-slate-500';
+      span.textContent = 'No files attached.';
+      preview.appendChild(span);
+      return;
+    }
+
+    files.forEach(file => {
+      const url = URL.createObjectURL(file);
+      const pill = document.createElement('a');
+      const icon = file.type && file.type.startsWith('image/') ? '🖼' : '📄';
+
+      pill.textContent = icon + ' ' + file.name;
+      pill.href = url;
+      pill.rel = 'noopener noreferrer';
+      pill.className = 'px-2 py-0.5 rounded-full border border-slate-200 dark:border-slate-700 text-[11px] text-slate-600 dark:text-slate-200';
+
+      preview.appendChild(pill);
+    });
+  }
+
+
+// ===================== ASSIGNMENTS SYSTEM =====================
+  let ASSIGNMENTS = JSON.parse(localStorage.getItem('jarvis-assignments') || '[]');
+  let ASSIGNMENT_SORT = localStorage.getItem('jarvis-assignment-sort') || 'due-asc';
+
+  function saveAssignments() {
+    localStorage.setItem('jarvis-assignments', JSON.stringify(ASSIGNMENTS));
+    document.getElementById('summary-assignments-count').textContent = ASSIGNMENTS.filter(a => !a.completed).length;
+    renderAssignmentsSummary();
+    renderAssignmentsDashboard();
+  }
+
+  function ensureAssignmentSortControl() {
+    const filter = document.getElementById('assignment-filter');
+    if (!filter) return;
+    let sort = document.getElementById('assignment-sort');
+    if (sort) return;
+
+    const wrapper = filter.parentElement;
+    if (!wrapper) return;
+
+    sort = document.createElement('select');
+    sort.id = 'assignment-sort';
+    sort.className = filter.className;
+    sort.innerHTML = `
+      <option value="due-asc">Soonest due</option>
+      <option value="due-desc">Latest due</option>
+      <option value="status">Status (pending first)</option>
+      <option value="title">Title A–Z</option>
+    `;
+    sort.value = ASSIGNMENT_SORT;
+    sort.addEventListener('change', () => {
+      ASSIGNMENT_SORT = sort.value;
+      localStorage.setItem('jarvis-assignment-sort', ASSIGNMENT_SORT);
+      renderAssignments();
+      renderAssignmentsDashboard();
+    });
+    wrapper.appendChild(sort);
+  }
+
+  function getAssignmentStats() {
+    const total = ASSIGNMENTS.length;
+    const completed = ASSIGNMENTS.filter(a => a.completed).length;
+    const pending = total - completed;
+    const todayStr = new Date().toISOString().slice(0,10);
+
+    let next = null;
+    ASSIGNMENTS.forEach(a => {
+      if (!a.due || a.completed) return;
+      const d = new Date(a.due);
+      if (Number.isNaN(d.getTime())) return;
+      if (!next || d < next.date) {
+        next = { assignment: a, date: d };
+      }
+    });
+
+    const progressPct = total ? Math.round((completed / total) * 100) : 0;
+    return { total, completed, pending, next, progressPct };
+  }
+
+  function renderAssignmentsDashboard() {
+    const tab = document.getElementById('tab-assignments');
+    if (!tab) return;
+
+    // create dashboard card once
+    let card = document.getElementById('assign-dashboard-card');
+    if (!card) {
+      card = document.createElement('div');
+      card.id = 'assign-dashboard-card';
+      card.className = 'glass-card section-card p-4 sm:p-5';
+      card.innerHTML = `
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-3 sm:mb-4">
+          <div>
+            <p class="text-xs uppercase tracking-[0.18em] text-slate-400 dark:text-slate-500 font-semibold">
+              Assignments overview
+            </p>
+            <p class="text-xs text-slate-500 dark:text-slate-400">
+              Progress across all assignments. Sorted using the menu in the list card.
+            </p>
+          </div>
+          <div class="flex gap-3 text-[11px] text-slate-500 dark:text-slate-400">
+            <div>
+              <div class="font-semibold text-slate-900 dark:text-slate-100" id="assign-dashboard-total">0</div>
+              <div>Total</div>
+            </div>
+            <div>
+              <div class="font-semibold text-emerald-500" id="assign-dashboard-completed">0</div>
+              <div>Completed</div>
+            </div>
+            <div>
+              <div class="font-semibold text-amber-500" id="assign-dashboard-pending">0</div>
+              <div>Pending</div>
+            </div>
+          </div>
+        </div>
+        <div class="space-y-2">
+          <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+            <div id="assign-dashboard-progress-bar"
+                 class="h-2 bg-emerald-500 rounded-full"
+                 style="width:0%"></div>
+          </div>
+          <div class="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+            <span id="assign-dashboard-progress-label">0% complete</span>
+            <span id="assign-dashboard-next-label">No upcoming deadlines.</span>
+          </div>
+        </div>
+      `;
+      tab.insertBefore(card, tab.firstElementChild);
+    }
+
+    const stats = getAssignmentStats();
+    const totalEl = document.getElementById('assign-dashboard-total');
+    const compEl = document.getElementById('assign-dashboard-completed');
+    const pendEl = document.getElementById('assign-dashboard-pending');
+    const barEl = document.getElementById('assign-dashboard-progress-bar');
+    const labelEl = document.getElementById('assign-dashboard-progress-label');
+    const nextEl = document.getElementById('assign-dashboard-next-label');
+
+    if (totalEl) totalEl.textContent = String(stats.total);
+    if (compEl) compEl.textContent = String(stats.completed);
+    if (pendEl) pendEl.textContent = String(stats.pending);
+    if (barEl) barEl.style.width = stats.progressPct + '%';
+    if (labelEl) labelEl.textContent = stats.progressPct + '% complete';
+
+    if (nextEl) {
+      if (stats.next) {
+        const a = stats.next.assignment;
+        const d = stats.next.date.toLocaleDateString();
+        nextEl.textContent = (a.subject || 'General') + ' – ' + a.title + ' (due ' + d + ')';
+      } else {
+        nextEl.textContent = 'No upcoming deadlines.';
+      }
+    }
+  }
+
+  function renderAssignments() {
+    ensureAssignmentSortControl();
+    const list = document.getElementById('assignments-list');
+    if (!list) return;
+    const filter = document.getElementById('assignment-filter').value;
+    list.innerHTML = '';
+
+    let items = ASSIGNMENTS.slice();
+    if (filter === 'pending') items = items.filter(a => !a.completed);
+    if (filter === 'completed') items = items.filter(a => a.completed);
+
+    // sort
+    const sortEl = document.getElementById('assignment-sort');
+    const sortValue = sortEl ? sortEl.value : ASSIGNMENT_SORT;
+    ASSIGNMENT_SORT = sortValue;
+    localStorage.setItem('jarvis-assignment-sort', ASSIGNMENT_SORT);
+
+    const dateValue = (d) => {
+      if (!d) return Infinity;
+      const dd = new Date(d);
+      const t = dd.getTime();
+      return Number.isNaN(t) ? Infinity : t;
+    };
+
+    items.sort((a, b) => {
+      if (sortValue === 'due-desc') {
+        return dateValue(b.due) - dateValue(a.due);
+      }
+      if (sortValue === 'status') {
+        const s = Number(a.completed) - Number(b.completed);
+        if (s !== 0) return s;
+        return dateValue(a.due) - dateValue(b.due);
+      }
+      if (sortValue === 'title') {
+        const ta = ((a.subject || '') + ' ' + (a.title || '')).toLowerCase();
+        const tb = ((b.subject || '') + ' ' + (b.title || '')).toLowerCase();
+        if (ta < tb) return -1;
+        if (ta > tb) return 1;
+        return 0;
+      }
+      // default: due-asc
+      return dateValue(a.due) - dateValue(b.due);
+    });
+
+    if (items.length === 0) {
+      list.innerHTML = '<div class="px-3 py-4 text-slate-400 dark:text-slate-500">No assignments for this filter.</div>';
+      return;
+    }
+
+    items.forEach(a => {
+      const row = document.createElement('div');
+      row.className = 'px-3 py-2 flex items-center justify-between gap-2 hover:bg-slate-50 dark:hover:bg-slate-900/60';
+      const dueText = a.due ? new Date(a.due).toLocaleDateString() : 'No date';
+      const statusText = a.completed ? 'Done' : 'Pending';
+      row.innerHTML = `
+        <div class="flex flex-col">
+          <span class="text-[13px] font-medium text-slate-800 dark:text-slate-100">${a.subject || 'General'} – ${a.title}</span>
+          <span class="text-[11px] text-slate-500 dark:text-slate-400">
+            Due: ${dueText} • Status: ${statusText}
+          </span>
+        </div>
+        <button class="text-[11px] px-2 py-1 rounded-full border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-200">
+          ${a.completed ? 'Undo' : 'Done'}
+        </button>
+      `;
+      row.querySelector('button').onclick = () => {
+        a.completed = !a.completed;
+        saveAssignments();
+        renderAssignments();
+      };
+      list.appendChild(row);
+    });
+  }
+
+  function quickAddAssignment() {
+    const subject = document.getElementById('assignment-subject').value.trim() || 'General';
+    const title = document.getElementById('assignment-title').value.trim() || 'Untitled';
+    const due = document.getElementById('assignment-due').value || null;
+    const a = {
+      id: Date.now().toString(),
+      subject,
+      title,
+      due,
+      completed: false
+    };
+    ASSIGNMENTS.push(a);
+    saveAssignments();
+    renderAssignments();
+    document.getElementById('assignment-title').value = '';
+    addLog('Added assignment: ' + subject + ' – ' + title, 'info');
+    jarvisSpeak('Assignment added.');
+  }
+
+  function createAssignment() {
+    // alias for quick add with empty template
+    document.getElementById('assignment-subject').focus();
+  }
+
+  function renderAssignmentsSummary() {
+    const container = document.getElementById('home-assignments-summary');
+    if (!container) return;
+    container.innerHTML = '';
+    const today = new Date().toISOString().slice(0,10);
+    const todays = ASSIGNMENTS.filter(a => a.due === today && !a.completed);
+
+    if (todays.length === 0) {
+      container.innerHTML = `
+        <div class="flex items-start gap-2">
+          <div class="timeline-dot mt-0.5"></div>
+          <div>
+            <div class="font-medium">No assignments due today 🎉</div>
+            <div class="text-[11px] text-slate-500 dark:text-slate-400">You can add upcoming work from the Assignments tab.</div>
+          </div>
+        </div>`;
+      return;
+    }
+
+    todays.forEach(a => {
+      const row = document.createElement('div');
+      row.className = 'flex items-start gap-2';
+      row.innerHTML = `
+        <div class="timeline-dot mt-0.5"></div>
+        <div>
+          <div class="font-medium">${a.subject || 'General'} – ${a.title}</div>
+          <div class="text-[11px] text-slate-500 dark:text-slate-400">Due today • Status: Pending</div>
+        </div>`;
+      container.appendChild(row);
+    });
+  }
+
+function checkAssignmentDueReminders() {
+  if (!Array.isArray(ASSIGNMENTS) || !ASSIGNMENTS.length) return;
+  const today = new Date();
+  const tomorrow = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1);
+  const tomorrowStr = tomorrow.toISOString().slice(0,10);
+  const dueTomorrow = ASSIGNMENTS.filter(a => a.due === tomorrowStr && !a.completed);
+  if (!dueTomorrow.length) return;
+  const titles = dueTomorrow.slice(0,3).map(a => (a.subject || 'General') + ' – ' + a.title);
+  let msg = '';
+  if (dueTomorrow.length === 1) {
+    msg = 'Reminder: your assignment ' + titles[0] + ' is due tomorrow.';
+  } else {
+    msg = 'Reminder: you have ' + dueTomorrow.length + ' assignments due tomorrow: ' + titles.join('; ') + '.';
+  }
+  jarvisSpeak(msg);
+}
+// ===================== TIMETABLE SYSTEM =====================
+  const DAYS = ['Mon','Tue','Wed','Thu','Fri','Sat'];
+  const TIMES = ['08:00','09:00','10:00','11:00','12:00','13:00','14:00','15:00','16:00'];
+  let TIMETABLE = JSON.parse(localStorage.getItem('jarvis-timetable') || '[]');
+  if (TIMETABLE.length === 0) {
+    TIMETABLE = TIMES.map(t => ({ time: t, slots: Array(DAYS.length).fill('') }));
+  }
+
+  function saveTimetable() {
+    localStorage.setItem('jarvis-timetable', JSON.stringify(TIMETABLE));
+    renderTimetableSummary();
+  }
+
+  
+function renderTimetable() {
+    const body = document.getElementById('timetable-body');
+    if (!body) return;
+    body.innerHTML = '';
+
+    const palette = [
+      'bg-rose-500/15 text-rose-500',
+      'bg-sky-500/15 text-sky-500',
+      'bg-emerald-500/15 text-emerald-500',
+      'bg-amber-500/15 text-amber-600',
+      'bg-violet-500/15 text-violet-500',
+      'bg-teal-500/15 text-teal-500'
+    ];
+
+    function colorForSubject(subject) {
+      if (!subject) return 'bg-slate-50/80 dark:bg-slate-900/80 text-slate-700 dark:text-slate-100';
+      const key = String(subject).trim().toLowerCase();
+      let hash = 0;
+      for (let i = 0; i < key.length; i++) {
+        hash = (hash * 31 + key.charCodeAt(i)) | 0;
+      }
+      const idx = Math.abs(hash) % palette.length;
+      return palette[idx] + ' border border-slate-200/60 dark:border-slate-700/60';
+    }
+
+    TIMETABLE.forEach((row, rowIndex) => {
+      const tr = document.createElement('tr');
+
+      const timeTd = document.createElement('td');
+      timeTd.className = 'py-1.5 pr-3 text-slate-500 dark:text-slate-400 text-[11px]';
+      timeTd.textContent = row.time;
+      tr.appendChild(timeTd);
+
+      DAYS.forEach((_, colIndex) => {
+        const val = row.slots[colIndex] || '';
+        const td = document.createElement('td');
+        td.className = 'py-1.5 px-2';
+
+        const cell = document.createElement('div');
+        cell.setAttribute('contenteditable', 'true');
+        cell.dataset.row = String(rowIndex);
+        cell.dataset.col = String(colIndex);
+        cell.className = 'timetable-cell text-[11px] sm:text-xs rounded-lg px-2 py-1 ' +
+          colorForSubject(val) + ' focus:outline-none';
+        cell.textContent = val;
+
+        td.appendChild(cell);
+        tr.appendChild(td);
+      });
+
+      body.appendChild(tr);
+    });
+
+    body.querySelectorAll('[contenteditable]').forEach(el => {
+      el.addEventListener('blur', () => {
+        const r = parseInt(el.dataset.row, 10);
+        const c = parseInt(el.dataset.col, 10);
+        TIMETABLE[r].slots[c] = el.textContent.trim();
+        saveTimetable();
+        const subject = TIMETABLE[r].slots[c];
+        el.className = 'timetable-cell text-[11px] sm:text-xs rounded-lg px-2 py-1 ' +
+          colorForSubject(subject) + ' focus:outline-none';
+      });
+    });
+}
+function fillSampleTimetable() {
+    const subjects = ['Maths','Physics','Chemistry','English','CS','Break'];
+    TIMETABLE.forEach(row => {
+      row.slots = row.slots.map(() => subjects[Math.floor(Math.random() * (subjects.length - 1))]);
+    });
+    saveTimetable();
+    renderTimetable();
+    addLog('Filled sample timetable', 'info');
+  }
+
+  function resetTimetable() {
+    if (!confirm('Clear timetable?')) return;
+    TIMETABLE = TIMES.map(t => ({ time: t, slots: Array(DAYS.length).fill('') }));
+    saveTimetable();
+    renderTimetable();
+  }
+
+  function renderTimetableSummary() {
+    const container = document.getElementById('home-timetable-summary');
+    if (!container) return;
+    container.innerHTML = '';
+    const now = new Date();
+    const dayIndex = now.getDay() - 1; // Monday=0
+    if (dayIndex < 0 || dayIndex > 5) {
+      container.innerHTML = `
+        <div class="flex items-start gap-2">
+          <div class="timeline-dot mt-0.5"></div>
+          <div>
+            <div class="font-medium">No classes scheduled today</div>
+            <div class="text-[11px] text-slate-500 dark:text-slate-400">Enjoy your weekend or add classes in the timetable.</div>
+          </div>
+        </div>`;
+      return;
+    }
+    const slots = TIMETABLE
+      .map(row => ({ time: row.time, subject: row.slots[dayIndex] }))
+      .filter(s => s.subject && s.subject.trim() !== '');
+    if (slots.length === 0) {
+      container.innerHTML = `
+        <div class="flex items-start gap-2">
+          <div class="timeline-dot mt-0.5"></div>
+          <div>
+            <div class="font-medium">No classes filled for today</div>
+            <div class="text-[11px] text-slate-500 dark:text-slate-400">Add classes for today in the timetable tab.</div>
+          </div>
+        </div>`;
+      return;
+    }
+    slots.forEach(s => {
+      const row = document.createElement('div');
+      row.className = 'flex items-start gap-2';
+      row.innerHTML = `
+        <div class="timeline-dot mt-0.5"></div>
+        <div>
+          <div class="font-medium">${s.subject}</div>
+          <div class="text-[11px] text-slate-500 dark:text-slate-400">At ${s.time}</div>
+        </div>`;
+      container.appendChild(row);
+    });
+  }
+
+  // ===================== POMODORO =====================
+  let pomoMinutes = 25;
+  let pomoSeconds = 0;
+  let pomoRunning = false;
+  let pomoInterval = null;
+
+  function updatePomodoroDisplay() {
+    const mm = String(pomoMinutes).padStart(2,'0');
+    const ss = String(pomoSeconds).padStart(2,'0');
+    document.getElementById('pomodoro-time').textContent = mm + ':' + ss;
+    document.getElementById('summary-pomodoro').textContent = mm + ':' + ss;
+  }
+
+  function togglePomodoro() {
+    if (pomoRunning) {
+      clearInterval(pomoInterval);
+      pomoRunning = false;
+      document.getElementById('pomodoro-status').textContent = 'Paused';
+      addLog('Pomodoro paused', 'info');
+      return;
+    }
+    if (pomoMinutes === 0 && pomoSeconds === 0) {
+      pomoMinutes = 25;
+      pomoSeconds = 0;
+    }
+    pomoRunning = true;
+    document.getElementById('pomodoro-status').textContent = 'Running…';
+    addLog('Pomodoro started', 'info');
+    pomoInterval = setInterval(() => {
+      if (pomoSeconds === 0) {
+        if (pomoMinutes === 0) {
+          clearInterval(pomoInterval);
+          pomoRunning = false;
+          jarvisSpeak('Pomodoro finished! Take a 5 minute break.');
+          document.getElementById('pomodoro-status').textContent = 'Done';
+          return;
+        }
+        pomoMinutes--;
+        pomoSeconds = 59;
+      } else {
+        pomoSeconds--;
+      }
+      updatePomodoroDisplay();
+    }, 1000);
+  }
+
+  function resetPomodoro() {
+    clearInterval(pomoInterval);
+    pomoMinutes = 25;
+    pomoSeconds = 0;
+    pomoRunning = false;
+    document.getElementById('pomodoro-status').textContent = 'Ready';
+    updatePomodoroDisplay();
+    addLog('Pomodoro reset', 'info');
+  }
+
+    // ===================== CALCULATOR =====================
+  let calcExpression = '';
+  let calcCurrent = '0';
+  let calcMemory = 0;
+  let calcSciMode = false; // scientific mode toggle
+  let calcHistory = [];
+
+  function addToCalcHistory(expression, result) {
+    if (!expression) return;
+    const entry = { expression: String(expression), result: String(result) };
+    calcHistory.unshift(entry);
+    if (calcHistory.length > 50) {
+      calcHistory.pop();
+    }
+    renderCalcHistory();
+  }
+
+  function renderCalcHistory() {
+    const list = document.getElementById('calc-history-list');
+    const empty = document.getElementById('calc-history-empty');
+    if (!list) return;
+
+    if (!calcHistory.length) {
+      list.innerHTML = '';
+      if (empty) empty.classList.remove('hidden');
+      return;
+    }
+
+    if (empty) empty.classList.add('hidden');
+
+    let html = '';
+    calcHistory.forEach((item, index) => {
+      html += '<div class="flex items-center justify-between gap-2 text-[11px] sm:text-xs py-0.5 border-b border-slate-800/40 last:border-0">' +
+                '<div class="flex-1 truncate text-slate-300">' + item.expression.replace(/</g,'&lt;').replace(/>/g,'&gt;') + '</div>' +
+                '<div class="ml-2 font-semibold text-slate-100">' + item.result.replace(/</g,'&lt;').replace(/>/g,'&gt;') + '</div>' +
+              '</div>';
+    });
+    list.innerHTML = html;
+  }
+
+
+  function formatCalcResult(n) {
+    if (!isFinite(n)) return 'Error';
+    if (Number.isInteger(n)) return String(n);
+    return Number(n.toFixed(10)).toString().replace(/\.0+$/, '');
+  }
+
+  function updateCalculatorDisplay() {
+    const display = document.getElementById('calc-display');
+    const exprEl = document.getElementById('calc-expression');
+    if (display) display.textContent = calcCurrent;
+    if (exprEl) exprEl.textContent = calcExpression;
+  }
+
+  function updateCalculatorMemoryChip() {
+    const chip = document.getElementById('calc-memory-chip');
+    const valEl = document.getElementById('calc-memory-value');
+    if (!chip || !valEl) return;
+    if (calcMemory === 0) {
+      chip.classList.add('hidden');
+    } else {
+      chip.classList.remove('hidden');
+      valEl.textContent = formatCalcResult(calcMemory);
+    }
+  }
+
+  // Safely evaluate a math expression containing only numbers and basic operators.
+  function evalMathExpression(raw) {
+    if (!raw) return null;
+    // Allow digits, operators, parentheses, decimal point, spaces and % ^
+    const cleaned = raw.replace(/[^0-9+\-*/().%\s^]/g, '');
+    if (!cleaned.trim()) return null;
+    const jsExpr = cleaned.replace(/\^/g, '**');
+    try {
+      const result = Function('"use strict";return (' + jsExpr + ')')();
+      if (typeof result === 'number' && isFinite(result)) {
+        return result;
+      }
+      return null;
+    } catch {
+      return null;
+    }
+  }
+
+  function handleCalcInput(value) {
+    // If we just showed an error and user starts typing, reset
+    if (calcCurrent === 'Error') {
+      calcCurrent = '0';
+      calcExpression = '';
+    }
+
+    // Number or decimal
+    if (!isNaN(value) || value === '.') {
+      if (calcCurrent === '0' && value !== '.') {
+        calcCurrent = value;
+      } else {
+        calcCurrent += value;
+      }
+    }
+    // Parentheses
+    else if (value === '(' || value === ')') {
+      if (calcCurrent === '0' && value === '(') {
+        calcCurrent = value;
+      } else {
+        calcCurrent += value;
+      }
+    }
+    // Operators
+    else if (['+','-','*','/'].includes(value)) {
+      if (calcCurrent !== '') {
+        calcExpression += (calcExpression ? ' ' : '') + calcCurrent + ' ' + value;
+        calcCurrent = '';
+      } else if (calcExpression) {
+        // replace last operator
+        calcExpression = calcExpression.replace(/[+\-*/]\s*$/, value);
+      }
+    }
+    // Percent – treat current number as /100
+    else if (value === '%') {
+      if (calcCurrent !== '' && calcCurrent !== '0') {
+        const num = parseFloat(calcCurrent);
+        if (!isNaN(num)) {
+          calcCurrent = formatCalcResult(num / 100);
+        }
+      }
+    }
+    // Equals
+    else if (value === '=') {
+      const expr = (calcExpression + (calcCurrent ? ' ' + calcCurrent : '')).trim();
+      const result = evalMathExpression(expr);
+      if (result === null) {
+        calcCurrent = 'Error';
+      } else {
+        calcCurrent = formatCalcResult(result);
+        addToCalcHistory(expr, calcCurrent);
+      }
+      calcExpression = expr || '';
+    }
+
+    updateCalculatorDisplay();
+  }
+
+  function handleCalcFunction(fn) {
+    // unary helpers
+    const asNumber = () => {
+      const n = parseFloat(calcCurrent);
+      if (isNaN(n)) return null;
+      return n;
+    };
+
+    if (fn === 'back') {
+      if (calcCurrent && calcCurrent.length > 1) {
+        calcCurrent = calcCurrent.slice(0, -1);
+      } else {
+        calcCurrent = '0';
+      }
+      updateCalculatorDisplay();
+      return;
+    }
+
+    if (fn === 'sign') {
+      if (calcCurrent === '0' || calcCurrent === '') return;
+      if (calcCurrent.startsWith('-')) {
+        calcCurrent = calcCurrent.slice(1);
+      } else {
+        calcCurrent = '-' + calcCurrent;
+      }
+      updateCalculatorDisplay();
+      return;
+    }
+
+    // basic scientific: square, sqrt, inverse
+    if (fn === 'square' || fn === 'sqrt' || fn === 'inv') {
+      const n = asNumber();
+      if (n === null) return;
+
+      let res;
+      if (fn === 'square') res = n * n;
+      if (fn === 'sqrt') res = n < 0 ? NaN : Math.sqrt(n);
+      if (fn === 'inv') res = n === 0 ? NaN : 1 / n;
+
+      let label = '';
+      if (!isFinite(res)) {
+        calcCurrent = 'Error';
+      } else {
+        calcCurrent = formatCalcResult(res);
+        if (fn === 'square') label = n + '²';
+        if (fn === 'sqrt') label = '√(' + n + ')';
+        if (fn === 'inv') label = '1/(' + n + ')';
+        addToCalcHistory(label || (fn + '(' + n + ')'), calcCurrent);
+      }
+      updateCalculatorDisplay();
+      return;
+    }
+
+    // extended scientific functions
+    if (['sin','cos','tan','asin','acos','atan','ln','log10','exp','fact','rand','pi','econst'].includes(fn)) {
+      let res = null;
+
+      if (fn === 'rand') {
+        res = Math.random();
+      } else if (fn === 'pi') {
+        res = Math.PI;
+      } else if (fn === 'econst') {
+        res = Math.E;
+      } else {
+        const n = asNumber();
+        if (n === null && fn !== 'rand' && fn !== 'pi' && fn !== 'econst') return;
+        const degToRad = (deg) => deg * Math.PI / 180;
+
+        switch (fn) {
+          case 'sin':
+            res = Math.sin(degToRad(n));
+            break;
+          case 'cos':
+            res = Math.cos(degToRad(n));
+            break;
+          case 'tan':
+            res = Math.tan(degToRad(n));
+            break;
+          case 'asin':
+            res = Math.asin(n); // result in radians
+            break;
+          case 'acos':
+            res = Math.acos(n);
+            break;
+          case 'atan':
+            res = Math.atan(n);
+            break;
+          case 'ln':
+            res = n <= 0 ? NaN : Math.log(n);
+            break;
+          case 'log10':
+            res = n <= 0 ? NaN : Math.log10(n);
+            break;
+          case 'exp':
+            res = Math.exp(n);
+            break;
+          case 'fact':
+            if (!Number.isInteger(n) || n < 0 || n > 170) {
+              res = NaN;
+            } else {
+              let f = 1;
+              for (let i = 2; i <= n; i++) f *= i;
+              res = f;
+            }
+            break;
+        }
+      }
+
+      if (!isFinite(res)) {
+        calcCurrent = 'Error';
+      } else {
+        calcCurrent = formatCalcResult(res);
+      }
+      updateCalculatorDisplay();
+      return;
+    }
+
+    // memory ops
+    if (fn === 'mc') {
+      calcMemory = 0;
+      updateCalculatorMemoryChip();
+      return;
+    }
+    if (fn === 'mr') {
+      if (calcMemory !== 0) {
+        calcCurrent = formatCalcResult(calcMemory);
+        updateCalculatorDisplay();
+      }
+      return;
+    }
+    if (fn === 'mplus' || fn === 'mminus') {
+      const n = asNumber();
+      if (n === null) return;
+      if (fn === 'mplus') calcMemory += n;
+      if (fn === 'mminus') calcMemory -= n;
+      updateCalculatorMemoryChip();
+      return;
+    }
+  }
+
+  function clearCalculator() {
+    calcExpression = '';
+    calcCurrent = '0';
+    updateCalculatorDisplay();
+  }
+
+  function toggleScientificMode() {
+    calcSciMode = !calcSciMode;
+    const sciButtons = document.querySelectorAll('.calc-sci');
+    sciButtons.forEach(btn => {
+      if (calcSciMode) {
+        btn.classList.remove('hidden');
+      } else {
+        btn.classList.add('hidden');
+      }
+    });
+    const sciToggle = document.getElementById('calc-sci-toggle');
+    if (sciToggle) {
+      sciToggle.classList.toggle('bg-emerald-500', calcSciMode);
+    }
+  }
+
+  // bind buttons after DOM is ready (script is at end of body so DOM is ready)
+  document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('.calc-btn').forEach(btn => {
+      btn.addEventListener('click', () => handleCalcInput(btn.dataset.value));
+    });
+    document.querySelectorAll('.calc-btn-op').forEach(btn => {
+      btn.addEventListener('click', () => handleCalcInput(btn.dataset.value));
+    });
+    document.querySelectorAll('.calc-btn-eq').forEach(btn => {
+      btn.addEventListener('click', () => handleCalcInput('='));
+    });
+    document.querySelectorAll('.calc-btn-fn').forEach(btn => {
+      btn.addEventListener('click', () => handleCalcFunction(btn.dataset.fn));
+    });
+    const sciToggle = document.getElementById('calc-sci-toggle');
+    if (sciToggle) {
+      sciToggle.addEventListener('click', toggleScientificMode);
+    }
+    const histClear = document.getElementById('calc-history-clear');
+    if (histClear) {
+      histClear.addEventListener('click', () => {
+        calcHistory = [];
+        renderCalcHistory();
+      });
+    }
+    // initial render
+    renderCalcHistory();
+
+    // assignments dashboard + reminders
+    try {
+      renderAssignments();
+      renderAssignmentsDashboard();
+      checkAssignmentDueReminders();
+    } catch (e) {
+      console.warn('Assignments init error', e);
+    }
+  });
+
+  // ===================== WIKIPEDIA SEARCH =====================
+  let CURRENT_WIKI_SUMMARY = '';
+
+  async function doWikiSearch() {
+    const q = document.getElementById('search-q').value.trim();
+    if (!q) return;
+    addLog('Searching Wikipedia for: ' + q, 'info');
+    document.getElementById('wiki-title').textContent = 'Searching…';
+    document.getElementById('wiki-content').textContent = '';
+
+    try {
+      const url = 'https://en.wikipedia.org/api/rest_v1/page/summary/' + encodeURIComponent(q);
+      const resp = await fetch(url);
+      if (!resp.ok) throw new Error('Not found');
+      const data = await resp.json();
+      document.getElementById('wiki-title').textContent = data.title || q;
+      const extract = data.extract || 'No summary available.';
+      CURRENT_WIKI_SUMMARY = extract;
+      document.getElementById('wiki-content').textContent = extract;
+      addLog('Got summary from Wikipedia', 'info');
+      jarvisSpeak('Here is what I found for ' + data.title + '.');
+    } catch (e) {
+      document.getElementById('wiki-title').textContent = 'No results';
+      document.getElementById('wiki-content').textContent = 'I could not find a summary on Wikipedia.';
+      addLog('Wikipedia search failed: ' + e.message, 'error');
+      jarvisSpeak('Sorry, I could not find that.');
+    }
+  }
+
+  function readCurrentSummary() {
+    if (!CURRENT_WIKI_SUMMARY) {
+      jarvisSpeak('There is no summary loaded yet. Try searching first.');
+      return;
+    }
+    jarvisSpeak(CURRENT_WIKI_SUMMARY);
+  }
+
+  function voiceSearch() {
+    if (!('SpeechRecognition' in window || 'webkitSpeechRecognition' in window)) {
+      alert('Speech recognition not supported.');
+      return;
+    }
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const rec = new SR();
+    rec.lang = 'en-IN';
+    rec.continuous = false;
+    rec.interimResults = false;
+    rec.onstart = () => addLog('Voice search: listening…', 'info');
+    rec.onerror = (e) => addLog('Voice search error: ' + e.error, 'error');
+    rec.onresult = (event) => {
+      const t = event.results[0][0].transcript;
+      document.getElementById('search-q').value = t;
+      doWikiSearch();
+    };
+    try {
+      rec.start();
+    } catch (e) {
+      console.warn(e);
+    }
+  }
+
+  // ===================== GLOBAL VOICE COMMANDS (Alexa-style inside the app) ====== */
+let voiceCommandRecognizer = null;
+
+function startGlobalVoice() {
+  const statusEl = document.getElementById('global-voice-status');
+
+  if (!('SpeechRecognition' in window || 'webkitSpeechRecognition' in window)) {
+    if (statusEl) statusEl.textContent = 'Voice not supported.';
+    alert('Browser does not support Web Speech API. Use Chrome / Edge.');
+    return;
+  }
+
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+  if (!voiceCommandRecognizer) {
+    voiceCommandRecognizer = new SR();
+    voiceCommandRecognizer.lang = 'en-IN';
+    voiceCommandRecognizer.continuous = false;
+    voiceCommandRecognizer.interimResults = false;
+
+    voiceCommandRecognizer.onstart = () => {
+      pauseHotwordListening();
+      if (statusEl) statusEl.textContent = 'Listening for a command…';
+    };
+
+    voiceCommandRecognizer.onend = () => {
+      if (statusEl) statusEl.textContent = '';
+      resumeHotwordListening();
+    };
+
+    voiceCommandRecognizer.onerror = e => {
+      console.error('global voice error', e);
+      if (statusEl) statusEl.textContent = 'Voice error.';
+      resumeHotwordListening();
+    };
+
+    voiceCommandRecognizer.onresult = ev => {
+      const raw = ev.results[0][0].transcript;
+      handleVoiceCommand(raw);
+    };
+  }
+
+  try {
+    voiceCommandRecognizer.start();
+  } catch (e) {
+    console.warn(e);
+  }
+}
+
+/**
+ * Central router for all voice commands (used by hotword + global voice)
+ * raw: what the ASR heard (string)
+ */
+function handleVoiceCommand(raw) {
+  if (!raw) return;
+
+  const statusEl = document.getElementById('global-voice-status');
+  let text = String(raw).toLowerCase().trim();
+
+  // strip "jarvis" if user says it
+  let cmd = text.replace(/\bjarvis\b/g, '').trim();
+
+  if (statusEl) statusEl.textContent = 'Command: ' + cmd;
+  addLog('Voice command: ' + raw, 'info');
+
+  // small helpers for timetable-based queries inside voice handler
+  function _jarvisGetDayIndex(offsetDays) {
+    const now = new Date();
+    const target = new Date(now.getFullYear(), now.getMonth(), now.getDate() + (offsetDays || 0));
+    return target.getDay() - 1; // Monday = 0
+  }
+
+  function _jarvisBuildScheduleForOffset(offsetDays) {
+    if (!Array.isArray(TIMETABLE) || !TIMETABLE.length) return [];
+    const idx = _jarvisGetDayIndex(offsetDays);
+    if (idx < 0 || idx > 5) return [];
+    return TIMETABLE
+      .map(row => ({ time: row.time, subject: row.slots[idx] }))
+      .filter(s => s.subject && s.subject.trim() !== '');
+  }
+
+  function _jarvisFindCurrentAndNextClass() {
+    if (!Array.isArray(TIMETABLE) || !TIMETABLE.length) return { current: null, next: null };
+    const idx = _jarvisGetDayIndex(0);
+    if (idx < 0 || idx > 5) return { current: null, next: null };
+
+    const parseTime = (t) => {
+      if (!t) return null;
+      const parts = String(t).split(':');
+      if (parts.length < 2) return null;
+      const h = parseInt(parts[0], 10);
+      const m = parseInt(parts[1], 10);
+      if (isNaN(h) || isNaN(m)) return null;
+      return h * 60 + m;
+    };
+
+    const now = new Date();
+    const nowMinutes = now.getHours() * 60 + now.getMinutes();
+
+    let current = null;
+    let next = null;
+
+    for (let i = 0; i < TIMES.length; i++) {
+      const row = TIMETABLE[i];
+      const start = parseTime(row.time);
+      const end = i + 1 < TIMES.length ? parseTime(TIMES[i + 1]) : start + 60;
+      const subject = row.slots[idx];
+      if (!start || !subject || !subject.trim()) continue;
+
+      if (nowMinutes >= start && nowMinutes < end) {
+        current = { time: row.time, subject };
+      } else if (nowMinutes < start && !next) {
+        next = { time: row.time, subject };
+      }
+    }
+
+    return { current, next };
+  }
+
+
+
+  // Timetable quick queries
+  if (cmd.includes("timetable for today") || cmd.includes("time table for today") || cmd.includes("today's timetable")) {
+    // 0 = today
+    if (Array.isArray(TIMETABLE) && TIMETABLE.length) {
+      const now = new Date();
+      const dayIndex = now.getDay() - 1; // Monday=0
+      if (dayIndex >= 0 && dayIndex <= 5) {
+        const slots = TIMETABLE
+          .map(row => ({ time: row.time, subject: row.slots[dayIndex] }))
+          .filter(s => s.subject && s.subject.trim() !== '');
+        if (slots.length) {
+          let msg = 'Today you have ' + slots.length + ' classes: ';
+          msg += slots.map(s => s.subject + ' at ' + s.time).join('; ');
+          jarvisSpeak(msg);
+        } else {
+          jarvisSpeak('You have no classes scheduled for today.');
+        }
+      } else {
+        jarvisSpeak('No classes scheduled for today.');
+      }
+    } else {
+      jarvisSpeak('Your timetable is empty.');
+    }
+    return;
+  }
+
+  if (cmd.includes("timetable for tomorrow") || cmd.includes("time table for tomorrow") || cmd.includes("tomorrow's timetable")) {
+    if (Array.isArray(TIMETABLE) && TIMETABLE.length) {
+      const now = new Date();
+      const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+      const dayIndex = tomorrow.getDay() - 1; // Monday=0
+      if (dayIndex >= 0 && dayIndex <= 5) {
+        const slots = TIMETABLE
+          .map(row => ({ time: row.time, subject: row.slots[dayIndex] }))
+          .filter(s => s.subject && s.subject.trim() !== '');
+        if (slots.length) {
+          let msg = 'Tomorrow you have ' + slots.length + ' classes: ';
+          msg += slots.map(s => s.subject + ' at ' + s.time).join('; ');
+          jarvisSpeak(msg);
+        } else {
+          jarvisSpeak('You have no classes scheduled for tomorrow.');
+        }
+      } else {
+        jarvisSpeak('No classes scheduled for tomorrow.');
+      }
+    } else {
+      jarvisSpeak('Your timetable is empty.');
+    }
+    return;
+  }
+
+  
+  // Timetable: current & next class
+  if (cmd.includes('current class') || cmd.includes('class right now') || cmd.includes('ongoing class')) {
+    const info = _jarvisFindCurrentAndNextClass();
+    if (info.current) {
+      jarvisSpeak('Right now you have ' + info.current.subject + ' at ' + info.current.time + '.');
+    } else if (info.next) {
+      jarvisSpeak('You have no class right now. Your next class is ' + info.next.subject + ' at ' + info.next.time + '.');
+    } else {
+      jarvisSpeak('You have no classes scheduled for the rest of today.');
+    }
+    return;
+  }
+
+  if (cmd.includes('next class')) {
+    const info = _jarvisFindCurrentAndNextClass();
+    if (info.next) {
+      jarvisSpeak('Your next class is ' + info.next.subject + ' at ' + info.next.time + '.');
+    } else if (info.current) {
+      jarvisSpeak('You are currently in your last class for today: ' + info.current.subject + ' at ' + info.current.time + '.');
+    } else {
+      jarvisSpeak('You have no more classes scheduled for today.');
+    }
+    return;
+  }
+
+// Unit & currency converter
+  if (cmd.startsWith('convert ')) {
+    const numMatch = cmd.match(/(-?\d+(?:\.\d+)?)/);
+    if (numMatch) {
+      const value = parseFloat(numMatch[1]);
+      if (isFinite(value)) {
+        const lower = cmd;
+        const speak = (txt) => jarvisSpeak(txt);
+
+        // length: km <-> miles
+        if ((lower.includes('kilometer') || lower.includes('kilometre')) && lower.includes('mile')) {
+          const res = value * 0.621371;
+          speak(value + ' kilometers is about ' + res.toFixed(2) + ' miles.');
+          return;
+        }
+        if (lower.includes('mile') && !lower.includes('per hour') && (lower.includes('kilometer') || lower.includes('kilometre'))) {
+          const res = value / 0.621371;
+          speak(value + ' miles is about ' + res.toFixed(2) + ' kilometers.');
+          return;
+        }
+
+        // temperature
+        if ((lower.includes('celsius') || lower.includes('degree c')) && lower.includes('fahrenheit')) {
+          const res = value * 9/5 + 32;
+          speak(value + ' degrees Celsius is ' + res.toFixed(1) + ' degrees Fahrenheit.');
+          return;
+        }
+        if ((lower.includes('fahrenheit') || lower.includes('degree f')) && lower.includes('celsius')) {
+          const res = (value - 32) * 5/9;
+          speak(value + ' degrees Fahrenheit is ' + res.toFixed(1) + ' degrees Celsius.');
+          return;
+        }
+
+        // weight
+        if ((lower.includes('kilogram') || lower.includes('kg')) && (lower.includes('pound') || lower.includes('lb'))) {
+          const res = value * 2.20462;
+          speak(value + ' kilograms is about ' + res.toFixed(2) + ' pounds.');
+          return;
+        }
+        if ((lower.includes('pound') || lower.includes('lb')) && (lower.includes('kilogram') || lower.includes('kg'))) {
+          const res = value / 2.20462;
+          speak(value + ' pounds is about ' + res.toFixed(2) + ' kilograms.');
+          return;
+        }
+
+        // currency (approx rate)
+        if ((lower.includes('rupee') || lower.includes('inr')) && (lower.includes('dollar') || lower.includes('usd'))) {
+          const rate = 83;
+          const res = value / rate;
+          speak(value + ' rupees is about ' + res.toFixed(2) + ' US dollars, approximately.');
+          return;
+        }
+        if ((lower.includes('dollar') || lower.includes('usd')) && (lower.includes('rupee') || lower.includes('inr'))) {
+          const rate = 83;
+          const res = value * rate;
+          speak(value + ' US dollars is about ' + res.toFixed(0) + ' rupees, approximately.');
+          return;
+        }
+      }
+    }
+    // if we get here, conversion failed
+  }
+
+if (cmd.includes('weather')) {
+    if (typeof getWeather === 'function') {
+      getWeather();
+    } else {
+      jarvisSpeak('Weather feature is not ready yet.');
+    }
+    return;
+  }
+
+  if (!cmd) {
+    jarvisSpeak('Yes?');
+    return;
+  }
+
+  // helper: quick navigation
+  function go(tab, spoken) {
+    switchTab(tab);
+    if (statusEl) statusEl.textContent = 'Opening ' + spoken + '.';
+    jarvisSpeak('Opening ' + spoken + '.');
+  }
+
+  // helper: quick “take a note …” -> append & save
+  function quickNoteFromText(noteText) {
+    try {
+      switchTab('notes');
+
+      // ensure notes UI is loaded and a note exists
+      if (!window.CURRENT_NOTE_ID) {
+        createNote();
+      }
+
+      const titleInput = document.getElementById('note-title-input');
+      const textarea = document.getElementById('note-content-input');
+
+      if (titleInput && (!titleInput.value || titleInput.value === 'Untitled')) {
+        // make a tiny title from first few words
+        const words = noteText.split(/\s+/).slice(0, 5).join(' ');
+        if (words.trim()) titleInput.value = words;
+      }
+
+      if (textarea) {
+        if (textarea.value && textarea.value.trim().length > 0) {
+          textarea.value = textarea.value.trim() + '\n' + noteText;
+        } else {
+          textarea.value = noteText;
+        }
+      }
+
+      saveNote();
+      if (statusEl) statusEl.textContent = 'Saved quick note.';
+      jarvisSpeak('Noted.');
+    } catch (e) {
+      console.error('quickNoteFromText error', e);
+      jarvisSpeak('Something went wrong while saving the note.');
+    }
+  }
+
+  // ================== NATURAL QUICK NOTE COMMANDS ==================
+  // Handles things like:
+  //  - "take a note ..."
+  //  - "tak note ..."  (ASR often drops the 'e')
+  //  - "take notes on ..."
+  //  - "note that ..."
+  //  - "remember that ..."
+  function tryQuickNoteFromCommand(cmdText) {
+    const patterns = [
+      /^take( a)? note( down)?( that)?\s+/,   // "take a note ..."
+      /^tak( a)? note( down)?( that)?\s+/,    // "tak note ..." (misheard)
+      /^take notes?\s+(of |on )?/,           // "take notes on ..."
+      /^note( down)?( that)?\s+/,            // "note that ..."
+      /^remember( that)?\s+/                 // "remember that ..."
+    ];
+
+    for (const re of patterns) {
+      if (re.test(cmdText)) {
+        const noteText = cmdText.replace(re, '').trim();
+        if (noteText) {
+          quickNoteFromText(noteText);
+          return true;
+        }
+      }
+    }
+
+    // Last fallback: if "note" appears anywhere, take everything after it
+    const idx = cmdText.indexOf('note ');
+    if (idx !== -1) {
+      const noteText = cmdText.slice(idx + 'note '.length).trim();
+      if (noteText) {
+        quickNoteFromText(noteText);
+        return true;
+      }
+    }
+    return false;
+  }
+
+  // If it's any kind of "take note" style command, handle it and stop.
+  if (tryQuickNoteFromCommand(cmd)) {
+    return;
+  }
+
+
+  // ================== NAVIGATION ==================
+  if (
+    cmd.includes('open home') ||
+    cmd === 'home' ||
+    cmd.includes('go to home') ||
+    cmd.includes('dashboard')
+  ) {
+    go('home', 'home dashboard');
+    return;
+  }
+
+  if (
+    cmd.includes('open notes') ||
+    cmd.includes('go to notes') ||
+    cmd.includes('show notes') ||
+    cmd === 'notes'
+  ) {
+    go('notes', 'notes');
+    return;
+  }
+
+  if (
+    cmd.includes('open assignments') ||
+    cmd.includes('show assignments') ||
+    cmd.includes('go to assignments') ||
+    cmd.includes('tasks')
+  ) {
+    go('assignments', 'assignments');
+    return;
+  }
+
+  if (
+    cmd.includes('open timetable') ||
+    cmd.includes('open time table') ||
+    cmd.includes('go to timetable')
+  ) {
+    go('timetable', 'timetable');
+    return;
+  }
+
+  if (
+    cmd.includes('open pomodoro') ||
+    cmd.includes('open timer') ||
+    cmd.includes('focus mode')
+  ) {
+    go('pomodoro', 'pomodoro timer');
+    return;
+  }
+
+  if (
+    cmd.includes('open calculator') ||
+    cmd.includes('open calc') ||
+    cmd.includes('open calci')
+  ) {
+    go('calculator', 'calculator');
+    return;
+  }
+
+  if (
+    cmd.includes('open search') ||
+    cmd.includes('open wikipedia') ||
+    cmd.includes('open wiki') ||
+    cmd.includes('go to search')
+  ) {
+    go('search', 'search');
+    return;
+  }
+
+  
+  // ================== CALCULATOR VOICE COMMANDS ==================
+  // Examples:
+  //  "calculate 5 plus 7"
+  //  "what is 12 divided by 3"
+  //  "calculate 2 ^ 3"
+    // Turn spoken maths into a clean expression we can eval.
+  // Supports: plus/minus, times, divide, percent, powers & roots.
+  function normalizeSpokenMath(spoken) {
+    if (!spoken) return '';
+    let s = ' ' + spoken.toLowerCase() + ' ';
+
+    // ---- special phrases: roots & powers ----
+    // "square root of 16" -> ( 16 ^ 0.5 )
+    s = s.replace(/square root of\s+([0-9.]+)/g, ' ( $1 ^ 0.5 ) ');
+    // "cube root of 27" -> ( 27 ^ (1/3) )
+    s = s.replace(/cube root of\s+([0-9.]+)/g, ' ( $1 ^ (1/3) ) ');
+    // generic "root of 16" -> ( 16 ^ 0.5 )
+    s = s.replace(/root of\s+([0-9.]+)/g, ' ( $1 ^ 0.5 ) ');
+
+    // "square of 5" -> ( 5 ^ 2 ), "cube of 2" -> ( 2 ^ 3 )
+    s = s.replace(/square of\s+([0-9.]+)/g, ' ( $1 ^ 2 ) ');
+    s = s.replace(/cube of\s+([0-9.]+)/g, ' ( $1 ^ 3 ) ');
+
+    // "5 squared" / "4 cubed"
+    s = s.replace(/([0-9.]+)\s*squared/g, ' ( $1 ^ 2 ) ');
+    s = s.replace(/([0-9.]+)\s*cubed/g, ' ( $1 ^ 3 ) ');
+
+    // "2 to the power of 3" / "2 power 3"
+    s = s.replace(/([0-9.]+)\s*(to the power of|power of|power)\s*([0-9.]+)/g,
+                  ' ( $1 ^ $3 ) ');
+
+    // ---- basic operators & percent ----
+    s = s.replace(/plus/g, '+')
+         .replace(/minus/g, '-')
+         .replace(/multiplied by/g, '*')
+         .replace(/times/g, '*')
+         .replace(/into/g, '*')
+         .replace(/x/g, '*')           // "5 x 3" -> "5 * 3"
+         .replace(/divided by/g, '/')
+         .replace(/over/g, '/')
+         .replace(/percent/g, '%');
+
+    // collapse extra spaces
+    return s.replace(/\s+/g, ' ').trim();
+
+  }
+
+  // --- Scientific voice commands: trig, logs, factorial, constants ---
+  // Examples:
+  //   "calculate sine of 30"
+  //   "calculate cos 60"
+  //   "calculate tan of 45"
+  //   "calculate inverse sine of 0.5"
+  //   "calculate natural log of 5"
+  //   "calculate log of 100"
+  //   "calculate factorial of 5"
+  //   "value of pi"
+  //   "random number"
+  (function () {
+    // helper for matching start phrases
+    const trigMatch = cmd.match(/^(calculate |what is )?(sine|cosine|tangent|sin|cos|tan|inverse sine|inverse cosine|inverse tangent|asin|acos|atan)\s+(of\s+)?([0-9.]+)/);
+    if (trigMatch) {
+      const op = trigMatch[2];
+      const n = parseFloat(trigMatch[4]);
+      if (!isNaN(n)) {
+        let res = null;
+        let label = '';
+        const degToRad = (deg) => deg * Math.PI / 180;
+
+        if (op === 'sine' || op === 'sin') {
+          label = 'sin(' + n + '°)';
+          res = Math.sin(degToRad(n));
+        } else if (op === 'cosine' || op === 'cos') {
+          label = 'cos(' + n + '°)';
+          res = Math.cos(degToRad(n));
+        } else if (op === 'tangent' || op === 'tan') {
+          label = 'tan(' + n + '°)';
+          res = Math.tan(degToRad(n));
+        } else if (op === 'inverse sine' || op === 'asin') {
+          label = 'asin(' + n + ')';
+          res = Math.asin(n);
+        } else if (op === 'inverse cosine' || op === 'acos') {
+          label = 'acos(' + n + ')';
+          res = Math.acos(n);
+        } else if (op === 'inverse tangent' || op === 'atan') {
+          label = 'atan(' + n + ')';
+          res = Math.atan(n);
+        }
+
+        if (res !== null && isFinite(res)) {
+          switchTab('calculator');
+          calcExpression = label;
+          calcCurrent = formatCalcResult(res);
+          addToCalcHistory(label, calcCurrent);
+          updateCalculatorDisplay();
+          if (statusEl) statusEl.textContent = 'Calculated ' + label + '.';
+          jarvisSpeak('The answer is ' + calcCurrent + '.');
+          return;
+        }
+      }
+    }
+
+    const logMatch = cmd.match(/^(calculate |what is )?(natural log|ln|log|logarithm)\s+(of\s+)?([0-9.]+)/);
+    if (logMatch) {
+      const kind = logMatch[2];
+      const n = parseFloat(logMatch[4]);
+      if (!isNaN(n)) {
+        let res = null;
+        let label = '';
+        if (kind === 'natural log' || kind === 'ln') {
+          label = 'ln(' + n + ')';
+          res = n > 0 ? Math.log(n) : NaN;
+        } else {
+          label = 'log₁₀(' + n + ')';
+          res = n > 0 ? Math.log10(n) : NaN;
+        }
+
+        if (res !== null && isFinite(res)) {
+          switchTab('calculator');
+          calcExpression = label;
+          calcCurrent = formatCalcResult(res);
+          addToCalcHistory(label, calcCurrent);
+          updateCalculatorDisplay();
+          if (statusEl) statusEl.textContent = 'Calculated ' + label + '.';
+          jarvisSpeak('The answer is ' + calcCurrent + '.');
+          return;
+        }
+      }
+    }
+
+    const expMatch = cmd.match(/^(calculate |what is )?(e to the power of|e power|e raised to)\s+([0-9.]+)/);
+    if (expMatch) {
+      const n = parseFloat(expMatch[3]);
+      if (!isNaN(n)) {
+        const res = Math.exp(n);
+        const label = 'e^' + n;
+        switchTab('calculator');
+        calcExpression = label;
+        calcCurrent = formatCalcResult(res);
+        updateCalculatorDisplay();
+        if (statusEl) statusEl.textContent = 'Calculated ' + label + '.';
+        jarvisSpeak('The answer is ' + calcCurrent + '.');
+        return;
+      }
+    }
+
+    const factMatch = cmd.match(/^(calculate |what is )?(factorial of\s+|)([0-9]+)( factorial)?/);
+    if (factMatch) {
+      const n = parseInt(factMatch[3], 10);
+      if (!isNaN(n)) {
+        let res = null;
+        if (n < 0 || n > 170) {
+          res = NaN;
+        } else {
+          let f = 1;
+          for (let i = 2; i <= n; i++) f *= i;
+          res = f;
+        }
+        const label = n + '!';
+        switchTab('calculator');
+        calcExpression = label;
+        calcCurrent = isFinite(res) ? formatCalcResult(res) : 'Error';
+        updateCalculatorDisplay();
+        if (statusEl) statusEl.textContent = 'Calculated ' + label + '.';
+        if (calcCurrent === 'Error') {
+          jarvisSpeak('Sorry, that factorial is too large to compute safely.');
+        } else {
+          jarvisSpeak('The answer is ' + calcCurrent + '.');
+        }
+        return;
+      }
+    }
+
+    if (cmd.includes('value of pi') || cmd === 'pi') {
+      const res = Math.PI;
+      const label = 'π';
+      switchTab('calculator');
+      calcExpression = label;
+      calcCurrent = formatCalcResult(res);
+      updateCalculatorDisplay();
+      if (statusEl) statusEl.textContent = 'Value of pi.';
+      jarvisSpeak('Pi is approximately ' + calcCurrent + '.');
+      return;
+    }
+
+    if (cmd.includes('value of e') || cmd === 'e') {
+      const res = Math.E;
+      const label = 'e';
+      switchTab('calculator');
+      calcExpression = label;
+      calcCurrent = formatCalcResult(res);
+      updateCalculatorDisplay();
+      if (statusEl) statusEl.textContent = 'Value of e.';
+      jarvisSpeak('The value of e is approximately ' + calcCurrent + '.');
+      return;
+    }
+
+    if (cmd.includes('random number')) {
+      const res = Math.random();
+      const label = 'Rand()';
+      switchTab('calculator');
+      calcExpression = label;
+      calcCurrent = formatCalcResult(res);
+      updateCalculatorDisplay();
+      if (statusEl) statusEl.textContent = 'Random number.';
+      jarvisSpeak('Your random number is ' + calcCurrent + '.');
+      return;
+    }
+  })();
+
+
+  
+  // Quadratic solver: "solve quadratic equation 1 5 6" (a b c)
+  // Works even if you say "Jarvis solve quadratic equation 1 5 6"
+  if (cmd.includes('solve quadratic equation')) {
+    const trigger = 'solve quadratic equation';
+    const idx = cmd.indexOf(trigger);
+    const rest = cmd.slice(idx + trigger.length).trim();
+    // Normalize words like "with", "coefficients", "and", commas, plus/minus words
+    let cleaned = rest
+      .replace(/with/g, ' ')
+      .replace(/coefficients?/g, ' ')
+      .replace(/and/g, ' ')
+      .replace(/,/g, ' ')
+      .replace(/plus/g, ' ')
+      .replace(/minus/g, ' -')
+      .replace(/\s+/g, ' ')
+      .trim();
+
+    const nums = cleaned.match(/-?\d+(?:\.\d+)?/g) || [];
+
+    let coeffs = nums;
+    // Special case: speech-to-text sometimes collapses "1 5 6" into "156"
+    if (coeffs.length < 3 && nums.length === 1 && /^-?\d{3}$/.test(nums[0])) {
+      const raw = nums[0];
+      const sign = raw.startsWith('-') ? -1 : 1;
+      const digits = raw.replace('-', '');
+      coeffs = [
+        sign * parseInt(digits[0], 10),
+        parseInt(digits[1], 10),
+        parseInt(digits[2], 10)
+      ];
+    }
+
+    if (!coeffs || coeffs.length < 3) {
+      jarvisSpeak('Please say the three coefficients. For example: solve quadratic equation 1 5 6.');
+      return;
+    }
+
+    const a = parseFloat(coeffs[0]);
+    const b = parseFloat(coeffs[1]);
+    const c = parseFloat(coeffs[2]);
+
+    if (!isFinite(a) || !isFinite(b) || !isFinite(c)) {
+      jarvisSpeak('I could not understand those coefficients.');
+      return;
+    }
+
+    // Handle degenerate a = 0 (linear)
+    if (a === 0) {
+      if (b === 0) {
+        jarvisSpeak('This is not a valid equation.');
+        return;
+      }
+      const x = -c / b;
+      const label = b + 'x + ' + c + ' = 0';
+      const resStr = 'x = ' + formatCalcResult(x);
+      switchTab('calculator');
+      calcExpression = label;
+      calcCurrent = formatCalcResult(x);
+      addToCalcHistory('solve: ' + label, resStr);
+      updateCalculatorDisplay();
+      jarvisSpeak('The solution is ' + resStr + '.');
+      return;
+    }
+
+    const discriminant = b * b - 4 * a * c;
+    let spoken = '';
+    let disp = '';
+
+    if (discriminant > 0) {
+      const sqrtD = Math.sqrt(discriminant);
+      const x1 = (-b + sqrtD) / (2 * a);
+      const x2 = (-b - sqrtD) / (2 * a);
+      const x1s = formatCalcResult(x1);
+      const x2s = formatCalcResult(x2);
+      spoken = 'two real roots: x one equals ' + x1s + ' and x two equals ' + x2s;
+      disp = 'x₁=' + x1s + ', x₂=' + x2s;
+    } else if (discriminant === 0) {
+      const x = -b / (2 * a);
+      const xs = formatCalcResult(x);
+      spoken = 'one repeated root: x equals ' + xs;
+      disp = 'x=' + xs;
+    } else {
+      const sqrtD = Math.sqrt(-discriminant);
+      const real = -b / (2 * a);
+      const imag = sqrtD / (2 * a);
+      const realStr = formatCalcResult(real);
+      const imagStr = formatCalcResult(Math.abs(imag));
+      spoken = 'two complex roots: ' +
+               'x one equals ' + realStr + ' plus ' + imagStr + ' i, ' +
+               'and x two equals ' + realStr + ' minus ' + imagStr + ' i';
+      disp = 'x₁=' + realStr + '±' + imagStr + 'i';
+    }
+
+    const eqLabel = a + 'x² + ' + b + 'x + ' + c + ' = 0';
+    switchTab('calculator');
+    calcExpression = eqLabel;
+    calcCurrent = disp;
+    addToCalcHistory('solve: ' + eqLabel, disp);
+    updateCalculatorDisplay();
+    jarvisSpeak('For ' + eqLabel + ', the solution is: ' + spoken + '.');
+    return;
+  }
+
+if (cmd.startsWith('calculate ')) {
+    const exprSpoken = cmd.slice('calculate '.length).trim();
+    const expr = normalizeSpokenMath(exprSpoken);
+    const result = evalMathExpression(expr);
+    if (result !== null) {
+      switchTab('calculator');
+      calcExpression = expr;
+      calcCurrent = String(result);
+      addToCalcHistory(expr, calcCurrent);
+      updateCalculatorDisplay();
+      if (statusEl) statusEl.textContent = 'Calculated ' + expr + '.';
+      jarvisSpeak('The answer is ' + result + '.');
+    } else {
+      jarvisSpeak('Sorry, I could not understand that calculation.');
+    }
+    return;
+  }
+
+  if (cmd.startsWith('what is ')) {
+    const exprSpoken = cmd.slice('what is '.length).trim();
+    const expr = normalizeSpokenMath(exprSpoken);
+    const result = evalMathExpression(expr);
+    if (result !== null) {
+      switchTab('calculator');
+      calcExpression = expr;
+      calcCurrent = String(result);
+      addToCalcHistory(expr, calcCurrent);
+      updateCalculatorDisplay();
+      if (statusEl) statusEl.textContent = 'Calculated ' + expr + '.';
+      jarvisSpeak('The answer is ' + result + '.');
+      return;
+    }
+    // if it looks more like a question than math, let other handlers try
+  }
+
+// ================== NOTES VOICE CONTROL ==================
+
+  // new note (then you can dictate)
+  if (cmd.includes('new note') || cmd.includes('create note')) {
+    switchTab('notes');
+    createNote();
+    if (statusEl) statusEl.textContent = 'Creating a new note.';
+    jarvisSpeak('New note created. You can start typing or use dictation.');
+    return;
+  }
+
+  // start single note dictation
+  if (
+    (cmd.includes('start dictation') || cmd.includes('dictate once')) &&
+    cmd.includes('note')
+  ) {
+    switchTab('notes');
+    if (!window.CURRENT_NOTE_ID) createNote();
+    startNoteDictation();
+    if (statusEl) statusEl.textContent = 'Starting note dictation.';
+    jarvisSpeak('Starting note dictation.');
+    return;
+  }
+
+  // continuous dictation: voice on/off
+  if (
+    cmd.includes('start continuous dictation') ||
+    cmd.includes('start continuous listening') ||
+    cmd.includes('start voice note') ||
+    (cmd.includes('start dictation') && !cmd.includes('note')) // generic
+  ) {
+    switchTab('notes');
+    if (!window.CURRENT_NOTE_ID) createNote();
+    if (!window.continuousDictationActive) {
+      toggleContinuousDictation();
+      if (statusEl) statusEl.textContent = 'Continuous dictation started.';
+      jarvisSpeak('Continuous dictation started. I am listening.');
+    } else {
+      if (statusEl) statusEl.textContent = 'Dictation already running.';
+      jarvisSpeak('Continuous dictation is already running.');
+    }
+    return;
+  }
+
+  if (
+    cmd.includes('stop dictation') ||
+    cmd.includes('stop listening') ||
+    cmd.includes('stop voice note')
+  ) {
+    if (window.continuousDictationActive) {
+      toggleContinuousDictation();
+      if (statusEl) statusEl.textContent = 'Dictation stopped.';
+      jarvisSpeak('Dictation stopped.');
+    } else {
+      jarvisSpeak('Dictation was not active.');
+    }
+    return;
+  }
+
+  // ================== ASSIGNMENTS QUICK ACTIONS ==================
+  if (cmd.includes('new assignment') || cmd.includes('add assignment')) {
+    switchTab('assignments');
+    createAssignment();
+    if (statusEl) statusEl.textContent = 'Creating an assignment.';
+    jarvisSpeak('New assignment created.');
+    return;
+  }
+
+  if (
+    cmd.includes('pending assignments') ||
+    cmd.includes('read my assignments') ||
+    cmd.includes('list assignments') ||
+    cmd.includes('assignment summary')
+  ) {
+    if (!Array.isArray(ASSIGNMENTS) || !ASSIGNMENTS.length) {
+      jarvisSpeak('You have no assignments yet.');
+      return;
+    }
+    const pending = ASSIGNMENTS.filter(a => !a.completed);
+    if (!pending.length) {
+      jarvisSpeak('All assignments are completed. Great job.');
+      return;
+    }
+    const maxToRead = 5;
+    const items = pending.slice(0, maxToRead);
+    const phrases = items.map(a => {
+      const subj = a.subject || 'General';
+      const title = a.title || 'Untitled';
+      const due = a.due ? ('due on ' + new Date(a.due).toLocaleDateString()) : 'with no due date';
+      return subj + ' – ' + title + ', ' + due;
+    });
+    let msg = 'You have ' + pending.length + ' pending assignments. ';
+    msg += 'Here are the first ' + items.length + ': ' + phrases.join('; ') + '.';
+    jarvisSpeak(msg);
+    switchTab('assignments');
+    if (statusEl) statusEl.textContent = 'Reading pending assignments.';
+    return;
+  }
+
+  // ================== POMODORO CONTROL ==================
+  if (cmd.includes('start pomodoro') || cmd.includes('start timer')) {
+    switchTab('pomodoro');
+    if (!window.pomoRunning) {
+      togglePomodoro();
+    }
+    if (statusEl) statusEl.textContent = 'Starting Pomodoro.';
+    jarvisSpeak('Starting a focus session. Stay sharp.');
+    return;
+  }
+
+  if (cmd.includes('pause pomodoro') || cmd.includes('pause timer')) {
+    switchTab('pomodoro');
+    if (window.pomoRunning) {
+      togglePomodoro();
+    }
+    if (statusEl) statusEl.textContent = 'Pausing Pomodoro.';
+    jarvisSpeak('Pomodoro paused.');
+    return;
+  }
+
+  if (cmd.includes('reset pomodoro') || cmd.includes('reset timer')) {
+    switchTab('pomodoro');
+    resetPomodoro();
+    if (statusEl) statusEl.textContent = 'Resetting Pomodoro.';
+    jarvisSpeak('Pomodoro timer reset.');
+    return;
+  }
+
+  // ================== WEB SEARCH ==================
+  let searchPrefix = null;
+
+  if (cmd.startsWith('search wikipedia for ')) {
+    // backwards compatibility for old phrasing
+    searchPrefix = 'search wikipedia for ';
+  } else if (cmd.startsWith('search the web for ')) {
+    searchPrefix = 'search the web for ';
+  } else if (cmd.startsWith('search for ')) {
+    searchPrefix = 'search for ';
+  } else if (cmd.startsWith('lookup ')) {
+    searchPrefix = 'lookup ';
+  } else if (cmd.startsWith('look up ')) {
+    searchPrefix = 'look up ';
+  }
+
+  if (searchPrefix) {
+    const q = cmd.slice(searchPrefix.length).trim();
+    if (q) {
+      switchTab('search');
+      const input = document.getElementById('search-q');
+      if (input) {
+        input.value = q;
+        doWikiSearch();
+      }
+      if (statusEl) statusEl.textContent = 'Searching for "' + q + '".';
+      jarvisSpeak('Searching for ' + q + '.');
+      return;
+    }
+  }
+
+  // "explain photosynthesis" -> search the web and then speak result
+  if (cmd.startsWith('explain ')) {
+    const topic = cmd.slice('explain '.length).trim();
+    if (topic) {
+      switchTab('search');
+      const input = document.getElementById('search-q');
+      if (input) {
+        input.value = topic;
+        doWikiSearch();
+      }
+      if (statusEl) statusEl.textContent = 'Explaining "' + topic + '".';
+      jarvisSpeak('Let me look up ' + topic + '.');
+      return;
+    }
+  }
+
+  // Simple fun / utility commands that don't need the search tab
+  if (cmd.includes('tell me a joke') || cmd === 'joke') {
+    tellJarvisJoke();
+    if (statusEl) statusEl.textContent = 'Telling you a joke.';
+    return;
+  }
+
+  if (
+    cmd.includes("what time is it") ||
+    cmd.includes("what's the time") ||
+    cmd.includes('whats the time')
+  ) {
+    const now = new Date();
+    const t = now.toLocaleTimeString();
+    if (statusEl) statusEl.textContent = 'Time is ' + t + '.';
+    jarvisSpeak('The time is ' + t + '.');
+    return;
+  }
+
+  if (cmd.includes('open google') || cmd.includes('open chrome')) {
+    try {
+      window.open('https://www.google.com', '_blank');
+      if (statusEl) statusEl.textContent = 'Opening Google in a new tab.';
+      jarvisSpeak('Opening Google.');
+    } catch (e) {
+      addLog('Could not open Google: ' + e.message, 'error');
+    }
+    return;
+  }
+
+  if (cmd.includes('play music') || cmd.includes('play song')) {
+    try {
+      window.open('https://www.youtube.com/results?search_query=lofi+hip+hop+beats', '_blank');
+      if (statusEl) statusEl.textContent = 'Opening music on YouTube.';
+      jarvisSpeak('Opening some study music on YouTube.');
+    } catch (e) {
+      addLog('Could not open music: ' + e.message, 'error');
+    }
+    return;
+  }
+
+if (
+    cmd.includes('read summary') ||
+    cmd.includes('read it') ||
+    cmd.includes('read result')
+  ) {
+    switchTab('search');
+    readCurrentSummary();
+    if (statusEl) statusEl.textContent = 'Reading summary.';
+    // jarvisSpeak is inside readCurrentSummary already
+    return;
+  }
+
+  // ================== LOGOUT ==================
+  if (cmd.includes('logout') || cmd.includes('log out')) {
+    if (statusEl) statusEl.textContent = 'Logging out.';
+    jarvisSpeak('Logging you out.');
+    logoutUser();
+    return;
+  }
+
+  // ================== FALLBACK ==================
+  if (statusEl) statusEl.textContent = 'I did not understand that.';
+  jarvisSpeak('I heard: ' + raw + '. But I am not sure what to do yet.');
+}
+
+  
+  // ===================== FUN EXTRAS (JOKES, TIME, SHORTCUTS) =====================
+  const JARVIS_JOKES = [
+    "Why did the math book look sad? Because it had too many problems.",
+    "Why was the computer cold? Because it forgot to close its Windows.",
+    "Why did the student eat his homework? Because the teacher said it was a piece of cake.",
+    "Why don't programmers like nature? It has too many bugs.",
+    "Why did the physics teacher break up with biology teacher? There was no chemistry."
+  ];
+
+  function tellJarvisJoke() {
+    const joke = JARVIS_JOKES[Math.floor(Math.random() * JARVIS_JOKES.length)];
+    addLog('Joke: ' + joke, 'info');
+    jarvisSpeak(joke);
+  }
+
+// ===================== INITIALIZE EVERYTHING =====================
+  function init() {
+    updatePomodoroDisplay();
+    saveNotesToStorage();
+    renderNotesList();
+    saveAssignments();
+    renderAssignments();
+    renderAssignmentsSummary();
+    renderTimetable();
+    renderTimetableSummary();
+    initHotword();
+  }
+
+  window.addEventListener('load', init);
+</script>
+
+
+<!-- SIMPLE REMINDERS TAB -->
+<div id="tab-reminders" class="tab hidden space-y-4 sm:space-y-6">
+  <div class="glass-card section-card p-4 sm:p-5">
+    <h2 class="text-xl font-semibold mb-3 text-slate-800 dark:text-slate-100">Reminders</h2>
+    <div class="flex gap-2 mb-3">
+      <input id="reminder-text" class="flex-1 px-3 py-2 rounded-lg border dark:bg-slate-900" placeholder="Reminder...">
+      <button onclick="addReminder()" class="px-3 py-2 bg-indigo-500 text-white rounded-lg">Add</button>
+    </div>
+    <ul id="reminder-list" class="space-y-2 text-slate-700 dark:text-slate-300"></ul>
+  </div>
+</div>
+
+<script>
+let reminders = JSON.parse(localStorage.getItem('reminders')||"[]");
+function saveReminders(){ localStorage.setItem('reminders', JSON.stringify(reminders)); }
+function renderReminders(){
+  const ul=document.getElementById('reminder-list'); if(!ul) return;
+  ul.innerHTML = reminders.map((r,i)=>\`<li class='flex justify-between p-2 border rounded-lg'>\${r}
+     <button onclick="deleteReminder(\${i})" class='text-red-500'>✕</button></li>\`).join('');
+}
+function addReminder(){
+  const t=document.getElementById('reminder-text').value.trim(); if(!t) return;
+  reminders.push(t); saveReminders(); renderReminders();
+}
+function deleteReminder(i){ reminders.splice(i,1); saveReminders(); renderReminders(); }
+
+// Weather via Open-Meteo using geolocation
+async function getWeather(){
+  if(!navigator.geolocation){ jarvisSpeak("Geolocation not supported."); return; }
+  navigator.geolocation.getCurrentPosition(async pos=>{
+    const {latitude,longitude}=pos.coords;
+    const url=\`https://api.open-meteo.com/v1/forecast?latitude=\${latitude}&longitude=\${longitude}&current_weather=true\`;
+    try{
+      const r=await fetch(url); const d=await r.json();
+      const w=d.current_weather;
+      jarvisSpeak("The temperature is "+w.temperature+" degrees Celsius with wind speed "+w.windspeed);
+    }catch(e){ jarvisSpeak("Unable to fetch weather."); }
+  }, ()=> jarvisSpeak("Cannot access location."));
+}
+
+// integrate into voice commands
+// patch handleVoiceCommand simple override
+document.addEventListener("DOMContentLoaded", renderReminders);
+</script>
+
+</body>
+</html>
