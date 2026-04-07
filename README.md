@@ -72,7 +72,7 @@ A smart voice-controlled student assistant designed to improve productivity by m
 
 **Aryaman Sawhney**
 📧 [aryamansawhney89@gmail.com](mailto:aryamansawhney89@gmail.com)
-🔗 LinkedIn: [[[www.linkedin.com/in/aryaman-sawhney-2a7317346](https://www.linkedin.com/in/aryaman-sawhney-2a7317346/)]]
+🔗 LinkedIn: [www.linkedin.com/in/aryaman-sawhney-2a7317346](https://www.linkedin.com/in/aryaman-sawhney-2a7317346/)
 
 ---
 
